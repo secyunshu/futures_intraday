@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>KeepAlive</key>
+	<true/>
+	<key>Label</key>
+	<string>local.trades.mnq-v11-paper</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/usr/bin/caffeinate</string>
+		<string>-i</string>
+		<string>-s</string>
+		<string>__MNQ_V11_DIR__/bin/mnq-v11</string>
+		<string>run</string>
+		<string>--paper</string>
+		<string>--dir</string>
+		<string>__MNQ_V11_DIR__/runtime</string>
+		<string>--contract</string>
+		<string>US.MNQ2612</string>
+		<string>--entry-until</string>
+		<string>2026-12-10</string>
+		<string>--contracts</string>
+		<string>1</string>
+		<string>--roll-to</string>
+		<string>US.MNQ2703</string>
+		<string>--roll-on</string>
+		<string>2026-12-14</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StandardErrorPath</key>
+	<string>__MNQ_V11_DIR__/runtime/service.stderr</string>
+	<key>StandardOutPath</key>
+	<string>__MNQ_V11_DIR__/runtime/service.ndjson</string>
+	<key>ThrottleInterval</key>
+	<integer>10</integer>
+	<key>WorkingDirectory</key>
+	<string>__MNQ_V11_DIR__</string>
+</dict>
+</plist>

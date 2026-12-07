@@ -1,0 +1,39 @@
+# MNQ ORB60＋情况 B v1.1 模拟盘
+
+Go CLI 通过富途牛牛 App 读取实际月合约报价和 15 分钟线，通过 OpenD 执行美期期货模拟订单。CLI 输出 JSON。当前 LaunchAgent 为 local.trades.mnq-v11-paper，交易合约 US.MNQ2612，每笔一手。
+
+## 查看与运行
+
+```sh
+cd /Users/yunshu/project/trades/futures_intraday/mnq-v11
+bin/mnq-v11 status --dir "$PWD/runtime"
+bin/mnq-v11 doctor
+tail -f runtime/service.ndjson
+```
+
+- status 读取最近心跳。心跳过期或最近检测到故障时退出码为 1。ticker_feed 为 stream 时代表正在收到 App 逐笔推送。运行时文件保存在 runtime。
+- doctor 主动检查 App 行情与 OpenD 模拟账户。它不会提交订单。smoke --paper 会实际做一手模拟往返，用独立状态文件，并与常驻程序互斥。
+- 系统服务由用户态 LaunchAgent 管理，注销或关机时无法运行。caffeinate 阻止空闲休眠。止损和可选止盈由本机监测逐笔成交触发。行情明确断流、缓冲丢失或持仓恢复时，程序记下保护性退出原因。已知 NYSE 常规时段可借助健康的 OpenD 继续处理已锁定退出。
+- 计划退出为下一 NYSE 交易日 09:30 美东。ORB 与情况 B 同根触发时 ORB 优先。默认止盈倍数 0，即保留 v1.1 的结构止损和定时退出。若开展带固定目标的独立纸面试验，可通过 --take-profit-r 指定倍数。
+- US.MNQ2612 最后允许开仓日为美东 12 月 10 日。服务已配置 --roll-to US.MNQ2703 --roll-on 2026-12-14，从换月日美东 09:00 开始检查。只有券商及本地状态均空仓、无工作或待确认订单，并且新约完成预热与报价检查，才将同一 journal 的活跃合约切换到新约。原因写入日志，切换后重启继续使用新约。新约最后可开仓日为 2027-03-11。
+- --contracts 支持显式设定模拟入场手数，常驻服务仍用一手。部分成交只用已确认的仓位数量建立保护和退出。未知回执先查当日及历史订单，未消除歧义时保留退出意图和阻断发单状态。
+- 平仓或冻结自动复跑前，先查看 status。服务的管理命令为下方两条，bootout 停止进程及本地保护。
+
+```sh
+launchctl print "gui/$(id -u)/local.trades.mnq-v11-paper"
+launchctl bootout "gui/$(id -u)/local.trades.mnq-v11-paper"
+```
+
+## 构建与验证
+
+```sh
+go test -race ./...
+go vet ./...
+go build -trimpath -o bin/mnq-v11 .
+```
+
+Go 运行无第三方模块。sessions.csv 嵌入 2026–2027 XNYS 交易日，超出范围会停止使用未知日历的入场与退出计划。设计与验收见 [DESIGN.md](DESIGN.md) 和 [REVIEW.md](REVIEW.md)。
+
+2026-12-08 执行修复、换月与部署验收见 [项目快照](SNAPSHOT.md)。
+
+[LaunchAgent 模板](deploy/local.trades.mnq-v11-paper.plist) 保留保存时的合约、换月日期和一手模拟配置。迁移时将 `__MNQ_V11_DIR__` 替换为程序目录的绝对路径，启用前先核对合约日期、券商仓位及本地状态。
