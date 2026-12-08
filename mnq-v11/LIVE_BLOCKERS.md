@@ -63,12 +63,16 @@ short_required_im: 5225.74
 
 均为隔夜时段、单样本；RTH 分布由后台采样器采集（点差 + 逐笔年龄）。
 
-## 6. 换月预检会被逐笔新鲜度卡住
+## 6. 换月预检（已修复 2026-12-08）
 
-- `readyForRoll()` 复用 `fresh()`（≤10 秒）；
-- 实测 MNQ2612 逐笔间隔约 0.3 秒，MNQ2703 约 30–90 秒；
-- 演习：`rollover_blocked: stale or future quote 1m35s / 1m55s`，约 41 秒后重试成功并完成切换。
-- 建议：换月预检改用报价时间戳（snapshot `update_time`）或把阈值放宽到 120 秒。
+原实现：`readyForRoll()` 复用交易路径的 `fresh()`（≤10 秒），而下一季合约在薄时段每 30–90 秒才成交一次，导致预检反复失败。演习实测曾出现 `rollover_blocked: stale or future quote 1m35s / 1m55s`，约 41 秒后才成功。
+
+修复：
+- 新增 `freshWithin()`，交易路径继续用 `quoteMaxAge = 10s`，换月预检用 `rollQuoteMaxAge = 2m`；
+- `App` 增加 `Timeout` 字段，换月预检单独用 10 秒预算（交易路径仍为 3 秒），避免薄合约 `get-ticker` 被超时杀掉；
+- 新增 3 项测试覆盖阈值分离、超龄/未来时间拒绝、空值与非法价拒绝。
+
+验收：三次强制换月演习均为 **rolled=1, blocked=0**（此前为 blocked 多次 + 41 秒延迟）。
 
 ## 7. 只减仓无协议支持
 

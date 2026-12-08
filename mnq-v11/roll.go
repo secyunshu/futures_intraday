@@ -75,6 +75,9 @@ func (e *Engine) roll(plan RollPlan, now time.Time, warm func() error) (bool, er
 }
 
 func (a App) readyForRoll(now time.Time) error {
+	// Thin next-month contracts can take longer than the trading-path timeout to
+	// answer the ticker query, so this prewarm gets its own budget.
+	a.Timeout = 10 * time.Second
 	if err := a.Subscribe(); err != nil {
 		return err
 	}
@@ -82,7 +85,9 @@ func (a App) readyForRoll(now time.Time) error {
 	if err != nil {
 		return err
 	}
-	if _, err = fresh(ticks, time.Now()); err != nil {
+	// The next contract is thin until volume migrates, so prewarm uses a
+	// looser freshness bound than the trading path.
+	if _, err = freshWithin(ticks, time.Now(), rollQuoteMaxAge); err != nil {
 		return err
 	}
 	bars, err := a.Bars()

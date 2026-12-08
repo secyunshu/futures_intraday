@@ -17,6 +17,9 @@ const appCLI = "/Applications/富途牛牛.app/Contents/Frameworks/futuapp-cli.a
 type App struct {
 	Path     string
 	Contract string
+	// Timeout overrides the default CLI call timeout. The roll prewarm queries a
+	// thin next-month contract and needs more headroom than the trading path.
+	Timeout time.Duration
 }
 
 type Tick struct {
@@ -37,7 +40,11 @@ func (a App) check(s security) error {
 }
 
 func (a App) request(out any, args ...string) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	timeout := a.Timeout
+	if timeout <= 0 {
+		timeout = 3 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	c := exec.CommandContext(ctx, a.Path, append(args, a.Contract)...)
 	buf, err := c.Output()
@@ -122,7 +129,22 @@ func (a App) Ticks() ([]Tick, error) {
 
 func positive(v float64) bool { return v > 0 && !math.IsInf(v, 0) }
 
+// quoteMaxAge bounds how old the last trade may be for the trading path. The
+// front contract prints several times a second, so anything older than this
+// means the stream or the session is not live.
+const quoteMaxAge = 10 * time.Second
+
+// rollQuoteMaxAge bounds the prewarm check for the next contract. The next
+// quarter trades every 30-90 seconds in thin hours, so the trading threshold
+// would reject a perfectly usable contract; two minutes still proves the
+// subscription delivers live prints.
+const rollQuoteMaxAge = 2 * time.Minute
+
 func fresh(ticks []Tick, now time.Time) (Tick, error) {
+	return freshWithin(ticks, now, quoteMaxAge)
+}
+
+func freshWithin(ticks []Tick, now time.Time, maxAge time.Duration) (Tick, error) {
 	if len(ticks) == 0 {
 		return Tick{}, fmt.Errorf("no recent trades")
 	}
@@ -130,7 +152,7 @@ func fresh(ticks []Tick, now time.Time) (Tick, error) {
 	if t.At.IsZero() || !positive(t.Price) {
 		return Tick{}, fmt.Errorf("no recent trades")
 	}
-	if age := now.Sub(t.At); age > 10*time.Second || age < -time.Second {
+	if age := now.Sub(t.At); age > maxAge || age < -time.Second {
 		return Tick{}, fmt.Errorf("stale or future quote: %s", age.Round(time.Millisecond))
 	}
 	return t, nil

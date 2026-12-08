@@ -159,7 +159,7 @@ func execute(o Options) error {
 		emit("info", "protection_plan", o.Contract, plan)
 		return nil
 	}
-	quote := App{o.App, o.Contract}
+	quote := App{Path: o.App, Contract: o.Contract}
 	broker := &OpenD{Address: o.OpenD, Contract: o.Contract}
 	defer broker.Close()
 	if o.Mode == "status" {
