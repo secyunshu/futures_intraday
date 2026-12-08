@@ -454,10 +454,12 @@ func (e *Engine) fixShort(pos BrokerPosition, now time.Time) error {
 	if qty <= 0 || math.Trunc(pos.Qty) != pos.Qty {
 		return fmt.Errorf("cannot flatten non-integer short %g", pos.Qty)
 	}
-	e.Emit("unexpected_short", map[string]any{"broker_quantity": pos.Qty, "fix_quantity": qty})
+	// Emit at most once per cooldown: reconcile runs about once a second and an
+	// unthrottled event would flood the journal while the fix is working.
 	if now.Sub(e.lastShortFix) < 30*time.Second {
 		return nil
 	}
+	e.Emit("unexpected_short", map[string]any{"broker_quantity": pos.Qty, "fix_quantity": qty})
 	e.lastShortFix = now
 	intent := Intent{Side: sideBuy, Rule: "short_fix", Since: now, Qty: qty, Ref: e.Quote,
 		Remark: fmt.Sprintf("%s%d", shortFixPrefix, now.UnixNano())}

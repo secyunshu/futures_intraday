@@ -314,10 +314,17 @@ func medianSlip(fills []Fill) (float64, int) {
 	return (vals[n/2-1] + vals[n/2]) / 2, n
 }
 
+// isBookkeeping reports fills that repair the account rather than express the
+// strategy: an automatic short fix must never count as an entry or a round trip.
+func isBookkeeping(f Fill) bool { return f.Rule == "short_fix" }
+
 func countEntries(fills []Fill, now time.Time) int {
 	cutoff := now.AddDate(-1, 0, 0)
 	n := 0
 	for _, f := range fills {
+		if isBookkeeping(f) {
+			continue
+		}
 		if f.Side == sideBuy && f.At.After(cutoff) {
 			n++
 		}
@@ -341,6 +348,9 @@ func roundTrips(fills []Fill) []roundTrip {
 	var out []roundTrip
 	for i := range fills {
 		f := fills[i]
+		if isBookkeeping(f) {
+			continue
+		}
 		if f.Side == sideBuy {
 			cp := f
 			open = &cp

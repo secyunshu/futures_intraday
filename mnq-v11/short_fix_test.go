@@ -64,3 +64,25 @@ func TestWorkingShortFixOrderIsNotUnowned(t *testing.T) {
 		t.Fatalf("a working flattening order must not be duplicated, got %d", len(b.changes))
 	}
 }
+
+func TestUnexpectedShortEventIsThrottled(t *testing.T) {
+	now := et("2026-12-08 11:30:05")
+	b := &testBroker{pos: BrokerPosition{Qty: -1}}
+	e := newTestEngine(t, b)
+	var events []string
+	e.Emit = func(name string, _ any) { events = append(events, name) }
+
+	_ = e.Reconcile(now)
+	_ = e.Reconcile(now.Add(5 * time.Second))
+	_ = e.Reconcile(now.Add(10 * time.Second))
+
+	n := 0
+	for _, ev := range events {
+		if ev == "unexpected_short" {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Fatalf("unexpected_short emitted %d times within the cooldown, want 1 (all: %v)", n, events)
+	}
+}

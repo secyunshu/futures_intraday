@@ -210,3 +210,24 @@ func TestSPYRetriesSoonWhenSeriesIsMissing(t *testing.T) {
 		t.Fatal("a loaded series must not refetch every ten minutes")
 	}
 }
+
+// An automatic short fix is account repair, not a strategy entry: pairing it
+// with the next sell would shift every later round trip.
+func TestShortFixFillsAreExcludedFromTradeStats(t *testing.T) {
+	base := time.Date(2026, 12, 8, 9, 45, 0, 0, eastern)
+	fills := []Fill{
+		{At: base, Side: sideBuy, Qty: 1, Price: 26600, Ref: 26600, Rule: "short_fix"},
+		{At: base.Add(time.Hour), Side: sideBuy, Qty: 1, Price: 26610, Ref: 26610, Rule: "B"},
+		{At: base.Add(2 * time.Hour), Side: sideSell, Qty: 1, Price: 26650, Ref: 26650, Rule: "exit_at"},
+	}
+	trips := roundTrips(fills)
+	if len(trips) != 1 {
+		t.Fatalf("round trips = %d, want 1", len(trips))
+	}
+	if trips[0].Entry != 26610 {
+		t.Fatalf("pairing started at %v, want the real entry 26610", trips[0].Entry)
+	}
+	if got := countEntries(fills, base.Add(3*time.Hour)); got != 1 {
+		t.Fatalf("entries = %d, want 1", got)
+	}
+}
