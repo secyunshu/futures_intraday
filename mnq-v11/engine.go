@@ -81,16 +81,19 @@ type State struct {
 	Pending   *Intent        `json:"pending,omitempty"`
 	Position  *PositionState `json:"position,omitempty"`
 	ExitRetry time.Time      `json:"exit_retry_after"`
+	Equity    *EquityState   `json:"equity,omitempty"`
 }
 
 type Engine struct {
-	Broker     Broker
-	Store      string
-	State      State
-	Emit       func(string, any)
-	EntryQty   int
-	lastCancel time.Time
-	historyAt  time.Time
+	Broker      Broker
+	Store       string
+	State       State
+	Emit        func(string, any)
+	EntryQty    int
+	EquityGuard bool
+	equityReady bool
+	lastCancel  time.Time
+	historyAt   time.Time
 }
 
 func quantity(n int) int {
@@ -218,7 +221,8 @@ func (e *Engine) reconcile(now time.Time, fresh bool) (BrokerSnapshot, error) {
 		return snap, errors.New("ambiguous historical order identity")
 	}
 	if !terminal(o.Status) {
-		cancelForExit := p.Side == sideBuy && e.State.Position != nil && e.State.Position.Reason != ""
+		drawdownHalt := e.EquityGuard && e.State.Equity != nil && !e.State.Equity.HaltedAt.IsZero()
+		cancelForExit := p.Side == sideBuy && (drawdownHalt || e.State.Position != nil && e.State.Position.Reason != "")
 		if (now.Sub(p.Since) > 15*time.Second || cancelForExit) && now.Sub(e.lastCancel) >= 6*time.Second &&
 			o.Status != 12 && o.Status != 13 {
 			e.lastCancel = now
@@ -316,6 +320,9 @@ func (e *Engine) Enter(rule string, stop, profitR float64, now time.Time) error 
 var errEntryWindowExpired = errors.New("entry window expired before order submission")
 
 func (e *Engine) enterBefore(rule string, stop, profitR float64, now, deadline time.Time) error {
+	if err := e.entryRisk(now); err != nil {
+		return err
+	}
 	if e.State.Pending != nil || e.State.Position != nil || e.State.LastDay == dayKey(now) ||
 		!positive(stop) || profitR < 0 || math.IsNaN(profitR) || math.IsInf(profitR, 0) {
 		return errors.New("entry blocked by position, daily limit, pending order or invalid risk")
@@ -325,6 +332,12 @@ func (e *Engine) enterBefore(rule string, stop, profitR float64, now, deadline t
 	}
 	if !deadline.IsZero() && time.Now().After(deadline) {
 		return errEntryWindowExpired
+	}
+	// Funds freshness can expire while the final broker read is in flight.
+	if e.EquityGuard {
+		if err := e.entryRisk(time.Now()); err != nil {
+			return err
+		}
 	}
 	exitAt, err := nextOpen(now)
 	if err != nil {
@@ -385,8 +398,17 @@ func (e *Engine) submit(next State, i Intent, deadline time.Time) error {
 	if err := e.commit(next); err != nil {
 		return err
 	}
-	if !deadline.IsZero() && time.Now().After(deadline) {
-		return errors.Join(errEntryWindowExpired, e.commit(prior))
+	if i.Side == sideBuy {
+		var err error
+		now := time.Now()
+		if !deadline.IsZero() && now.After(deadline) {
+			err = errEntryWindowExpired
+		} else {
+			err = e.entryRisk(now)
+		}
+		if err != nil {
+			return errors.Join(err, e.commit(prior))
+		}
 	}
 	e.Emit("order_intent", i)
 	id, err := e.Broker.Place(i)

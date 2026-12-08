@@ -26,6 +26,8 @@ type Options struct {
 	App        string
 	Contracts  int
 	Roll       RollPlan
+	PositionID string
+	StopPrice  float64
 }
 
 type Event struct {
@@ -38,19 +40,21 @@ type Event struct {
 }
 
 type Health struct {
-	At              time.Time `json:"at"`
-	PID             int       `json:"pid"`
-	Status          string    `json:"status"`
-	Mode            string    `json:"mode"`
-	Contract        string    `json:"contract"`
-	Paper           bool      `json:"paper"`
-	Position        float64   `json:"managed_quantity"`
-	Pending         bool      `json:"pending_order"`
-	LastBar         time.Time `json:"last_processed_bar"`
-	LastTick        Tick      `json:"last_tick"`
-	Tape            string    `json:"ticker_feed"`
-	LocalProtection bool      `json:"local_protection_active"`
-	Error           string    `json:"error,omitempty"`
+	At              time.Time    `json:"at"`
+	PID             int          `json:"pid"`
+	Status          string       `json:"status"`
+	Mode            string       `json:"mode"`
+	Contract        string       `json:"contract"`
+	Paper           bool         `json:"paper"`
+	Position        float64      `json:"managed_quantity"`
+	Pending         bool         `json:"pending_order"`
+	LastBar         time.Time    `json:"last_processed_bar"`
+	LastTick        Tick         `json:"last_tick"`
+	Tape            string       `json:"ticker_feed"`
+	LocalProtection bool         `json:"local_protection_active"`
+	Equity          *EquityState `json:"equity,omitempty"`
+	EquityError     string       `json:"equity_error,omitempty"`
+	Error           string       `json:"error,omitempty"`
 }
 
 func emit(level, name, contract string, data any) {
@@ -59,7 +63,7 @@ func emit(level, name, contract string, data any) {
 
 func parse() (Options, error) {
 	if len(os.Args) < 2 {
-		return Options{}, errors.New("usage: mnq-v11 doctor | run | smoke | status [flags]")
+		return Options{}, errors.New("usage: mnq-v11 doctor | run | smoke | status | protection-plan [flags]")
 	}
 	opts := Options{Mode: os.Args[1]}
 	var rollTo, rollOn string
@@ -73,6 +77,10 @@ func parse() (Options, error) {
 	f.StringVar(&rollTo, "roll-to", "", "next quarterly MNQ contract")
 	f.StringVar(&rollOn, "roll-on", "", "official CME roll date in New York")
 	f.BoolVar(&opts.Paper, "paper", false, "enable orders on verified US futures paper account")
+	if opts.Mode == "protection-plan" {
+		f.StringVar(&opts.PositionID, "position-id", "", "existing broker position ID for offline preview")
+		f.Float64Var(&opts.StopPrice, "stop-price", 0, "tick-aligned fixed stop for offline preview")
+	}
 	f.Float64Var(&opts.ProfitR, "take-profit-r", 0, "optional profit target in units of initial risk; zero follows v1.1")
 	if err := f.Parse(os.Args[2:]); err != nil {
 		return opts, err
@@ -80,6 +88,9 @@ func parse() (Options, error) {
 	if f.NArg() != 0 || !validContract(opts.Contract) || opts.ProfitR < 0 || math.IsNaN(opts.ProfitR) ||
 		math.IsInf(opts.ProfitR, 0) || opts.ProfitR > 100 || opts.Contracts < 1 || opts.Contracts > maxPaperContracts {
 		return opts, errors.New("invalid arguments, contract or profit target")
+	}
+	if opts.Mode == "protection-plan" {
+		return opts, nil
 	}
 	if err := validateCutoff(opts.Contract, opts.EntryUntil); err != nil {
 		return opts, err
@@ -142,6 +153,14 @@ func main() {
 }
 
 func execute(o Options) error {
+	if o.Mode == "protection-plan" {
+		plan, err := protectionPlan(o.Contract, o.PositionID, o.Contracts, o.StopPrice)
+		if err != nil {
+			return err
+		}
+		emit("info", "protection_plan", o.Contract, plan)
+		return nil
+	}
 	quote := App{o.App, o.Contract}
 	broker := &OpenD{Address: o.OpenD, Contract: o.Contract}
 	defer broker.Close()
@@ -162,6 +181,9 @@ func execute(o Options) error {
 		}
 		if state.Error != "" {
 			return errors.New(state.Error)
+		}
+		if state.EquityError != "" {
+			return errors.New(state.EquityError)
 		}
 		return nil
 	}
@@ -187,6 +209,9 @@ func execute(o Options) error {
 			if err != nil || state.Position != nil || state.Pending != nil {
 				return errors.New("smoke blocked while strategy state owns an order or position")
 			}
+			if state.Equity != nil && !state.Equity.HaltedAt.IsZero() {
+				return errDrawdownHalted
+			}
 		} else if !os.IsNotExist(err) {
 			return err
 		}
@@ -206,6 +231,15 @@ func execute(o Options) error {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	if o.Mode == "smoke" {
+		if e.State.Position == nil && e.State.Pending == nil {
+			usd, err := broker.usdEquity()
+			if err != nil {
+				return err
+			}
+			if err = e.recordEquity(usd, time.Now().In(eastern)); err != nil {
+				return err
+			}
+		}
 		return smoke(ctx, o, e, quote)
 	}
 	return loop(ctx, o, e, quote, broker)
@@ -235,7 +269,7 @@ func setupEngine(o Options, broker *OpenD, path string) (*Engine, error) {
 	if !o.Paper && (s.Pending != nil || s.Position != nil) {
 		return nil, errors.New("existing paper orders or positions require --paper for management")
 	}
-	e := &Engine{Broker: broker, Store: path, State: s, EntryQty: o.Contracts}
+	e := &Engine{Broker: broker, Store: path, State: s, EntryQty: o.Contracts, EquityGuard: o.Paper}
 	e.Emit = func(name string, value any) { emit("info", name, e.State.Contract, value) }
 	return e, nil
 }
@@ -263,10 +297,15 @@ func doctor(a App, b *OpenD) error {
 	if err != nil {
 		return err
 	}
+	usd, err := b.usdEquity()
+	if err != nil || math.IsNaN(usd) || math.IsInf(usd, 0) {
+		return fmt.Errorf("USD equity preflight failed: %v", err)
+	}
 	emit("info", "doctor_pass", a.Contract, map[string]any{
 		"account_kind": "US_FUTURES_SIMULATE", "positions": snap.Position, "orders": len(snap.Orders),
 		"bars": len(bars), "last_bar": bars[len(bars)-1].End, "last_tick": t,
 		"next_cash_open": nextOpenText(time.Now()), "native_protection": false,
+		"usd_equity_available": true,
 	})
 	return nil
 }
@@ -395,11 +434,31 @@ func loop(ctx context.Context, o Options, e *Engine, a App, b *OpenD) error {
 		"take_profit_r": o.ProfitR, "native_stop": false, "roll": o.Roll,
 	})
 	var lastStatus, lastError string
+	var lastEquityError string
 	var lastPulse time.Time
 	var rollChecked time.Time
 	var rollErr error
+	var equity <-chan equitySample
+	var equityErr error
+	if e.EquityGuard {
+		equity = equityFeed(ctx, OpenD{Address: b.Address, Contract: b.Contract, Expected: b.Expected})
+	}
 	for {
 		now := time.Now().In(eastern)
+		select {
+		case sample, ok := <-equity:
+			equityErr = sample.err
+			if ok && equityErr == nil {
+				equityErr = e.recordEquity(sample.usd, sample.at)
+			} else {
+				e.equityReady = false
+			}
+			if !ok {
+				equity = nil
+			}
+			now = time.Now().In(eastern)
+		default:
+		}
 		if o.Roll.due(o.Contract, now) && now.Sub(rollChecked) >= 20*time.Second {
 			rollChecked = now
 			nextQuote := App{Path: a.Path, Contract: o.Roll.To}
@@ -419,7 +478,10 @@ func loop(ctx context.Context, o Options, e *Engine, a App, b *OpenD) error {
 		}
 		h := Health{At: time.Now().In(eastern), PID: os.Getpid(), Mode: o.Mode, Status: status,
 			Contract: o.Contract, Paper: o.Paper, Pending: e.State.Pending != nil, LastTick: m.lastTick,
-			LastBar: e.State.LastBar, Tape: m.via, LocalProtection: protected}
+			LastBar: e.State.LastBar, Tape: m.via, LocalProtection: protected, Equity: e.State.Equity}
+		if guardErr := errors.Join(e.entryRisk(h.At), equityErr); guardErr != nil {
+			h.EquityError = guardErr.Error()
+		}
 		if e.State.Position != nil {
 			h.Position = float64(quantity(e.State.Position.Qty))
 		}
@@ -429,13 +491,14 @@ func loop(ctx context.Context, o Options, e *Engine, a App, b *OpenD) error {
 		if err = writeJSON(filepath.Join(o.Dir, "health.json"), h); err != nil {
 			emit("error", "heartbeat_write_failed", o.Contract, err.Error())
 		}
-		if status != lastStatus || h.Error != lastError || now.Sub(lastPulse) >= time.Minute {
+		if status != lastStatus || h.Error != lastError || h.EquityError != lastEquityError || now.Sub(lastPulse) >= time.Minute {
 			level := "info"
-			if h.Error != "" {
+			if h.Error != "" || h.EquityError != "" {
 				level = "error"
 			}
 			emit(level, "health", o.Contract, h)
 			lastStatus, lastError, lastPulse = status, h.Error, now
+			lastEquityError = h.EquityError
 		}
 		if !sleep(ctx, time.Second) {
 			emit("info", "stopped", o.Contract, map[string]any{"paper_position": h.Position, "pending": h.Pending})
