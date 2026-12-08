@@ -189,3 +189,24 @@ func TestObserveIgnoresUnfilledOrForeignEvents(t *testing.T) {
 		t.Fatalf("unfilled orders must not be recorded, got %d", len(w.fills))
 	}
 }
+
+func TestSPYRetriesSoonWhenSeriesIsMissing(t *testing.T) {
+	w := newWatcher(t.TempDir())
+	now := time.Date(2026, 12, 8, 12, 0, 0, 0, eastern)
+	if !w.spyDue(now) {
+		t.Fatal("first fetch must be due")
+	}
+	w.mu.Lock()
+	w.lastSPYFetch = now.Add(-10 * time.Minute) // failed earlier, series still empty
+	w.mu.Unlock()
+	if !w.spyDue(now) {
+		t.Fatal("a failed fetch must retry within minutes, not hours")
+	}
+	w.setSPY([]dayClose{{Day: "2026-12-05", Close: 700}})
+	w.mu.Lock()
+	w.lastSPYFetch = now.Add(-10 * time.Minute)
+	w.mu.Unlock()
+	if w.spyDue(now) {
+		t.Fatal("a loaded series must not refetch every ten minutes")
+	}
+}

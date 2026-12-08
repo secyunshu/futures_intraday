@@ -228,7 +228,16 @@ func (w *Watcher) setSPY(days []dayClose) {
 func (w *Watcher) spyDue(now time.Time) bool {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	return w.lastSPYFetch.IsZero() || now.Sub(w.lastSPYFetch) >= 6*time.Hour
+	if w.lastSPYFetch.IsZero() {
+		return true
+	}
+	// Without a series the next attempt is soon; a loaded one only refreshes
+	// twice a day.
+	interval := 6 * time.Hour
+	if len(w.spy) == 0 {
+		interval = 5 * time.Minute
+	}
+	return now.Sub(w.lastSPYFetch) >= interval
 }
 
 // Snapshot computes the §9 metrics. All failures degrade to "insufficient data"
@@ -504,6 +513,11 @@ func watchEquity(ctx context.Context, source OpenD, out chan<- equityPoint) {
 	defer ticker.Stop()
 	for {
 		usd, err := source.usdEquity()
+		if err != nil {
+			// Drop the socket so the next attempt dials a fresh connection;
+			// otherwise an OpenD restart would stop equity sampling for good.
+			source.Close()
+		}
 		if err == nil && positive(usd) {
 			select {
 			case out <- equityPoint{At: time.Now().In(eastern), USD: usd}:
