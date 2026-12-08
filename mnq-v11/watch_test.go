@@ -1,0 +1,156 @@
+package main
+
+import (
+	"math"
+	"testing"
+	"time"
+)
+
+func fillsFrom(rows [][4]float64) []Fill {
+	var out []Fill
+	base := time.Date(2026, 12, 8, 9, 45, 0, 0, eastern)
+	for i, r := range rows {
+		out = append(out, Fill{
+			At: base.Add(time.Duration(i) * time.Hour), Side: int(r[0]), Qty: 1,
+			Price: r[1], Ref: r[2], Slip: slippage(int(r[0]), r[1], r[2], 1),
+		})
+	}
+	return out
+}
+
+func TestSlippageSignFollowsDirection(t *testing.T) {
+	// Buy filled above reference and sell filled below it are both adverse.
+	if got := slippage(sideBuy, 100.5, 100, 1); math.Abs(got-0.5) > 1e-9 {
+		t.Fatalf("buy slippage = %v, want 0.5", got)
+	}
+	if got := slippage(sideSell, 99.5, 100, 1); math.Abs(got-0.5) > 1e-9 {
+		t.Fatalf("sell slippage = %v, want 0.5", got)
+	}
+	// Filling better than the reference is not adverse.
+	if got := slippage(sideBuy, 99.5, 100, 1); math.Abs(got+0.5) > 1e-9 {
+		t.Fatalf("favourable buy slippage = %v, want -0.5", got)
+	}
+	// A missing reference must not be counted as zero-cost execution.
+	if got := slippage(sideBuy, 100.5, 0, 1); got != 0 {
+		t.Fatalf("missing reference should yield 0, got %v", got)
+	}
+	if _, n := medianSlip([]Fill{{Side: sideBuy, Price: 1, Ref: 0}}); n != 0 {
+		t.Fatalf("fills without a reference must not enter the median")
+	}
+}
+
+func TestMedianSlipHandlesOddAndEvenSamples(t *testing.T) {
+	odd := fillsFrom([][4]float64{
+		{sideBuy, 100.25, 100, 0},
+		{sideBuy, 100.50, 100, 0},
+		{sideBuy, 101.00, 100, 0},
+	})
+	if got, n := medianSlip(odd); math.Abs(got-0.5) > 1e-9 || n != 3 {
+		t.Fatalf("odd median = %v (n=%d), want 0.5 (n=3)", got, n)
+	}
+	even := fillsFrom([][4]float64{
+		{sideBuy, 100.25, 100, 0},
+		{sideBuy, 100.75, 100, 0},
+	})
+	if got, n := medianSlip(even); math.Abs(got-0.5) > 1e-9 || n != 2 {
+		t.Fatalf("even median = %v (n=%d), want 0.5 (n=2)", got, n)
+	}
+}
+
+func TestRoundTripsPairAndMeasureLoss(t *testing.T) {
+	fills := fillsFrom([][4]float64{
+		{sideBuy, 26600, 26600, 0},
+		{sideSell, 26500, 26500, 0},
+		{sideBuy, 26700, 26700, 0},
+		{sideSell, 26720, 26720, 0},
+	})
+	trips := roundTrips(fills)
+	if len(trips) != 2 {
+		t.Fatalf("round trips = %d, want 2", len(trips))
+	}
+	if trips[0].PnL != -200 {
+		t.Fatalf("first trip PnL = %v, want -200 (100 points x $2)", trips[0].PnL)
+	}
+	if trips[1].PnL != 40 {
+		t.Fatalf("second trip PnL = %v, want 40", trips[1].PnL)
+	}
+}
+
+func TestMaxLossPctUsesEquityAtEntry(t *testing.T) {
+	base := time.Date(2026, 12, 8, 9, 45, 0, 0, eastern)
+	fills := fillsFrom([][4]float64{
+		{sideBuy, 26600, 26600, 0},
+		{sideSell, 26500, 26500, 0},
+	})
+	eq := []equityPoint{{At: base.Add(-time.Hour), USD: 50000}}
+	got := maxLossPct(roundTrips(fills), eq)
+	if math.Abs(got-0.4) > 1e-9 {
+		t.Fatalf("max loss = %v%%, want 0.4%% (-$200 on $50k)", got)
+	}
+}
+
+func TestRollingSharpeOfFlatEquityIsZero(t *testing.T) {
+	base := time.Date(2026, 1, 5, 16, 0, 0, 0, eastern)
+	var pts []equityPoint
+	for i := 0; i < 20; i++ {
+		pts = append(pts, equityPoint{At: base.AddDate(0, 0, i), USD: 50000})
+	}
+	sharpe, n := rollingSharpe(pts)
+	if sharpe != 0 || n < 2 {
+		t.Fatalf("flat equity sharpe = %v (n=%d), want 0", sharpe, n)
+	}
+}
+
+func TestRollingSharpeIsPositiveForSteadyGrowth(t *testing.T) {
+	base := time.Date(2026, 1, 5, 16, 0, 0, 0, eastern)
+	var pts []equityPoint
+	usd := 50000.0
+	// Alternating returns keep the volatility non-zero so Sharpe is defined.
+	for i := 0; i < 40; i++ {
+		if i%2 == 0 {
+			usd *= 1.002
+		} else {
+			usd *= 1.0005
+		}
+		pts = append(pts, equityPoint{At: base.AddDate(0, 0, i), USD: usd})
+	}
+	sharpe, n := rollingSharpe(pts)
+	if n < 2 || sharpe <= 0 {
+		t.Fatalf("growing equity sharpe = %v (n=%d), want positive", sharpe, n)
+	}
+}
+
+func TestSnapshotRaisesStopAlertOnSlippage(t *testing.T) {
+	w := newWatcher(t.TempDir())
+	var pts []Fill
+	base := time.Date(2026, 12, 8, 9, 45, 0, 0, eastern)
+	for i := 0; i < 30; i++ {
+		pts = append(pts, Fill{At: base.Add(time.Duration(i) * time.Minute), Side: sideBuy,
+			Qty: 1, Price: 100.5 + float64(i), Ref: 99 + float64(i), Slip: 1.5})
+	}
+	w.fills = pts
+	st := w.Snapshot(base)
+	if st.Status != "stop" || len(st.Alerts) == 0 {
+		t.Fatalf("1.5pt slippage should stop: status=%s alerts=%v", st.Status, st.Alerts)
+	}
+}
+
+func TestSnapshotIsOKWithoutHistory(t *testing.T) {
+	w := newWatcher(t.TempDir())
+	st := w.Snapshot(time.Date(2026, 12, 8, 10, 0, 0, 0, eastern))
+	if st.Status != "ok" || len(st.Alerts) != 0 {
+		t.Fatalf("empty watcher should be ok: %+v", st)
+	}
+}
+
+func TestCountEntriesWindow(t *testing.T) {
+	now := time.Date(2026, 12, 8, 10, 0, 0, 0, eastern)
+	fills := []Fill{
+		{At: now.AddDate(-2, 0, 0), Side: sideBuy},
+		{At: now.AddDate(0, 0, -10), Side: sideBuy},
+		{At: now.AddDate(0, 0, -5), Side: sideSell},
+	}
+	if got := countEntries(fills, now); got != 1 {
+		t.Fatalf("entries in last year = %d, want 1", got)
+	}
+}

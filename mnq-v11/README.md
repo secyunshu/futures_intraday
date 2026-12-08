@@ -36,6 +36,6 @@ Go 运行无第三方模块。sessions.csv 嵌入 2025 年第四季度至 2027 �
 
 2026-12-08 执行修复、换月与部署验收见 [项目快照](SNAPSHOT.md)。
 
-**组合回撤熔断已按所有者决定移除**（理由与数据见 [风控复核](RISK_REVIEW.md)）。风险控制依赖：结构止损、手数选择，以及 §9 人工淘汰标准。`protection-plan` 只生成带指定持仓 ID 的富途 Web REST 候选请求预览，供后续核对。
+**组合回撤熔断已按所有者决定移除**（理由与数据见 [风控复核](RISK_REVIEW.md)）。风险控制依赖：结构止损、手数选择，以及 §9 淘汰标准的只读监控（见 [§9 监控](MONITORING.md)：滑点、滚动 6 月 Sharpe、年笔数、单笔亏损、SPY 对比，写入 runtime/watch.json 与 health.json）。`protection-plan` 只生成带指定持仓 ID 的富途 Web REST 候选请求预览，供后续核对。
 
 [LaunchAgent 模板](deploy/local.trades.mnq-v11-paper.plist) 保留保存时的合约、换月日期和一手模拟配置。迁移时将 `__MNQ_V11_DIR__` 替换为程序目录的绝对路径，启用前先核对合约日期、券商仓位及本地状态。

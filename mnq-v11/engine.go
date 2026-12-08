@@ -60,6 +60,8 @@ type Intent struct {
 	ExitAt  time.Time `json:"exit_at"`
 	Since   time.Time `json:"since"`
 	Qty     int       `json:"quantity,omitempty"`
+	// Ref is the quote the order was sent against; used only for slippage stats.
+	Ref float64 `json:"ref,omitempty"`
 }
 
 type PositionState struct {
@@ -84,11 +86,15 @@ type State struct {
 }
 
 type Engine struct {
-	Broker     Broker
-	Store      string
-	State      State
-	Emit       func(string, any)
-	EntryQty   int
+	Broker   Broker
+	Store    string
+	State    State
+	Emit     func(string, any)
+	EntryQty int
+	// Quote is the latest tick price, recorded for slippage monitoring only.
+	Quote float64
+	// Watch records section-9 metrics; nil in tests and non-trading modes.
+	Watch      *Watcher
 	lastCancel time.Time
 	historyAt  time.Time
 }
@@ -334,7 +340,7 @@ func (e *Engine) enterBefore(rule string, stop, profitR float64, now, deadline t
 	if rule == "smoke" {
 		lot = 1
 	}
-	intent := Intent{Side: sideBuy, Rule: rule, Stop: stop, ProfitR: profitR, ExitAt: exitAt, Since: now, Qty: lot}
+	intent := Intent{Side: sideBuy, Rule: rule, Stop: stop, ProfitR: profitR, ExitAt: exitAt, Since: now, Qty: lot, Ref: e.Quote}
 	next := e.State
 	next.LastDay = dayKey(now)
 	return e.submit(next, intent, deadline)
@@ -375,7 +381,7 @@ func (e *Engine) Exit(reason string, now time.Time, smoke bool) error {
 	}
 	next := e.State
 	next.ExitRetry = now.Add(6 * time.Second)
-	return e.submit(next, Intent{Side: sideSell, Rule: next.Position.Reason, Since: now, Qty: qty}, time.Time{})
+	return e.submit(next, Intent{Side: sideSell, Rule: next.Position.Reason, Since: now, Qty: qty, Ref: e.Quote}, time.Time{})
 }
 
 func (e *Engine) submit(next State, i Intent, deadline time.Time) error {
