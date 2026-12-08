@@ -7,6 +7,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -94,9 +95,11 @@ type Engine struct {
 	// Quote is the latest tick price, recorded for slippage monitoring only.
 	Quote float64
 	// Watch records section-9 metrics; nil in tests and non-trading modes.
-	Watch      *Watcher
-	lastCancel time.Time
-	historyAt  time.Time
+	Watch *Watcher
+	// lastShortFix throttles automatic flattening of an unexpected short.
+	lastShortFix time.Time
+	lastCancel   time.Time
+	historyAt    time.Time
 }
 
 func quantity(n int) int {
@@ -179,6 +182,26 @@ func (e *Engine) reconcile(now time.Time, fresh bool) (BrokerSnapshot, error) {
 	if err != nil {
 		return snap, err
 	}
+	// The strategy is long-only, so any short on this account can only be an
+	// overshooting sell. Flatten it rather than leaving a naked short open.
+	if p == nil && snap.Position.Qty < 0 {
+		// Never stack a second flattening order on top of a working one: after a
+		// restart the first fix may still be live, and two fills would leave the
+		// account long instead of flat.
+		working := false
+		for _, o := range snap.Orders {
+			if strings.HasPrefix(o.Remark, shortFixPrefix) && !terminal(o.Status) {
+				working = true
+				break
+			}
+		}
+		if !working {
+			if fixErr := e.fixShort(snap.Position, now); fixErr != nil {
+				return snap, fixErr
+			}
+		}
+		return snap, fmt.Errorf("unexpected short %g detected; entry blocked until the account is flat", snap.Position.Qty)
+	}
 	var matching *BrokerOrder
 	for _, o := range snap.Orders {
 		if p != nil && (o.ID == p.ID && p.ID != "" || o.Remark == p.Remark) {
@@ -191,6 +214,9 @@ func (e *Engine) reconcile(now time.Time, fresh bool) (BrokerSnapshot, error) {
 			continue
 		}
 		if !terminal(o.Status) {
+			if strings.HasPrefix(o.Remark, shortFixPrefix) {
+				continue
+			}
 			return snap, fmt.Errorf("unowned working MNQ order %s (status %d)", o.ID, o.Status)
 		}
 	}
@@ -414,5 +440,30 @@ func (e *Engine) submit(next State, i Intent, deadline time.Time) error {
 		return err
 	}
 	e.Emit("order_ack", i)
+	return nil
+}
+
+// shortFixPrefix marks the automatic buy that closes an unexpected short.
+const shortFixPrefix = "mnq11-fix-"
+
+// fixShort buys back an unexpected short. It bypasses the order state machine on
+// purpose: the account must be flat again before normal entry accounting runs,
+// and a partially filled buy must not be mistaken for a strategy entry.
+func (e *Engine) fixShort(pos BrokerPosition, now time.Time) error {
+	qty := int(math.Abs(pos.Qty))
+	if qty <= 0 || math.Trunc(pos.Qty) != pos.Qty {
+		return fmt.Errorf("cannot flatten non-integer short %g", pos.Qty)
+	}
+	e.Emit("unexpected_short", map[string]any{"broker_quantity": pos.Qty, "fix_quantity": qty})
+	if now.Sub(e.lastShortFix) < 30*time.Second {
+		return nil
+	}
+	e.lastShortFix = now
+	intent := Intent{Side: sideBuy, Rule: "short_fix", Since: now, Qty: qty, Ref: e.Quote,
+		Remark: fmt.Sprintf("%s%d", shortFixPrefix, now.UnixNano())}
+	if _, err := e.Broker.Place(intent); err != nil {
+		return fmt.Errorf("flattening short: %w", err)
+	}
+	e.Emit("short_fix_submitted", intent)
 	return nil
 }
