@@ -18,6 +18,8 @@
 
 ## 夜盘 GTC 与只减仓
 
+账户只读核查及放行用例见 [券商保护验收记录](BROKER_VERIFICATION.md)。
+
 - OpenD 公开协议支持实盘美期期货 STOP，另有 GTC 定义。OpenD 下单字段中的 `session` 适用于美股，`positionID` 标注用于日本券商。富途 App 的 MNQ 卖出 STP 期限菜单可选 GTC，实际夜盘触发及是否在客户端退出后继续由券商监控待证。 [OpenD 实盘订单支持](https://openapi.futunn.com/futu-api-doc/qa/trade.html) · [OpenD 下单字段](https://openapi.futunn.com/futu-api-doc/trade/place-order.html)
 - 富途 **Web REST** 下单文档有可用于指定平仓的 `position_id`，可作为改善止损和定时退出的候选。文档中的 `position_open_type=DISABLE_POSITION_OPEN` 仅适用于跟踪止损。本策略保留固定止损，停止单的候选为 STOP/GTC，定时退出的候选为 MARKET/DAY，均显式指定持仓 ID。 [Web REST 下单](https://open.futunn.com/zh-cn/api/trading/trade/place-order) · [枚举定义](https://open.futunn.com/zh-cn/api/trading/naming-dictionary)
 - 离线预览可用 `bin/mnq-v11 protection-plan --contract US.MNQ2703 --position-id 123456 --contracts 2 --stop-price 26100.25`。示例 ID 和价格为测试值。该命令无网络读取或发送订单的路径。实际两个订单不应盲目并发。09:30 应先判断同一个 GTC 是否正在触发、已成交或已取消，再核对持仓 ID 和剩余数量。
