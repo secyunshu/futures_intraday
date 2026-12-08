@@ -2,6 +2,7 @@ package main
 
 import (
 	"math"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -152,5 +153,39 @@ func TestCountEntriesWindow(t *testing.T) {
 	}
 	if got := countEntries(fills, now); got != 1 {
 		t.Fatalf("entries in last year = %d, want 1", got)
+	}
+}
+
+// The engine emits order_terminal as map[string]any holding typed values; a
+// silent type-assertion failure here would disable slippage tracking entirely.
+func TestObserveRecordsFilledOrder(t *testing.T) {
+	dir := t.TempDir()
+	w := newWatcher(dir)
+	at := time.Date(2026, 12, 8, 9, 45, 3, 0, eastern)
+	w.Observe("order_terminal", map[string]any{
+		"intent": Intent{Side: sideBuy, Rule: "B", Qty: 1, Ref: 26690},
+		"order": BrokerOrder{ID: "1", Side: sideBuy, Status: 3, FillQty: 1,
+			FillPrice: 26691.5, Updated: at},
+	})
+	if len(w.fills) != 1 {
+		t.Fatalf("fills = %d, want 1", len(w.fills))
+	}
+	if got := w.fills[0].Slip; math.Abs(got-1.5) > 1e-9 {
+		t.Fatalf("slip = %v, want 1.5", got)
+	}
+	if loaded := loadFills(filepath.Join(dir, "fills.jsonl")); len(loaded) != 1 {
+		t.Fatalf("persisted fills = %d, want 1", len(loaded))
+	}
+}
+
+func TestObserveIgnoresUnfilledOrForeignEvents(t *testing.T) {
+	w := newWatcher(t.TempDir())
+	w.Observe("order_intent", map[string]any{"side": sideBuy})
+	w.Observe("order_terminal", map[string]any{
+		"intent": Intent{Side: sideBuy, Ref: 26690},
+		"order":  BrokerOrder{Side: sideBuy, FillQty: 0},
+	})
+	if len(w.fills) != 0 {
+		t.Fatalf("unfilled orders must not be recorded, got %d", len(w.fills))
 	}
 }

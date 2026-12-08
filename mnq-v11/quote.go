@@ -83,7 +83,7 @@ func (a App) Bars() ([]Bar, error) {
 			Blank  bool `json:"is_blank"`
 		} `json:"kl_list"`
 	}
-	if err := a.request(&reply, "get-kline", "--rehab-type", "0", "--kl-type", "7", "--req-num", "500"); err != nil {
+	if err := a.request(&reply, "get-kline", "--rehab-type", "0", "--kl-type", "7", "--req-num", "1000"); err != nil {
 		return nil, err
 	}
 	if err := a.check(reply.Security); err != nil {

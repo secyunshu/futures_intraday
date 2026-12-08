@@ -14,7 +14,9 @@ const (
 	barSpan    = 15 * time.Minute
 	window     = 78
 	tickSize   = 0.25
-	minHistory = 104 // Four full-session equivalents, including the decision bar.
+	// 200 RTH bars keep the EMA50 within ~0.2 points of the research recursion.
+	// At 104 bars the error reached ~16 points, enough to flip marginal signals.
+	minHistory = 200
 )
 
 //go:embed sessions.csv
