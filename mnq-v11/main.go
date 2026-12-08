@@ -554,8 +554,13 @@ func (m *Monitor) cycle(o Options, e *Engine, a App, now time.Time) (string, boo
 	if d.Rule == "" || !o.Paper {
 		return "bar_evaluated", false, nil
 	}
-	if !entryBar(time.Now()).Equal(end) {
-		return "entry_window_expired", false, nil
+	now = time.Now().In(eastern)
+	if !entryBar(now).Equal(end) {
+		return "entry_window_expired", false, errEntryWindowExpired
 	}
-	return "opening", false, e.Enter(d.Rule, d.Stop, o.ProfitR, time.Now().In(eastern))
+	err = e.enterBefore(d.Rule, d.Stop, o.ProfitR, now, end.Add(15*time.Second))
+	if errors.Is(err, errEntryWindowExpired) {
+		return "entry_window_expired", false, err
+	}
+	return "opening", false, err
 }

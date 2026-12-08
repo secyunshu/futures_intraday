@@ -310,12 +310,21 @@ func (e *Engine) observeEntry(p Intent, broker BrokerPosition, now time.Time) er
 }
 
 func (e *Engine) Enter(rule string, stop, profitR float64, now time.Time) error {
+	return e.enterBefore(rule, stop, profitR, now, time.Time{})
+}
+
+var errEntryWindowExpired = errors.New("entry window expired before order submission")
+
+func (e *Engine) enterBefore(rule string, stop, profitR float64, now, deadline time.Time) error {
 	if e.State.Pending != nil || e.State.Position != nil || e.State.LastDay == dayKey(now) ||
 		!positive(stop) || profitR < 0 || math.IsNaN(profitR) || math.IsInf(profitR, 0) {
 		return errors.New("entry blocked by position, daily limit, pending order or invalid risk")
 	}
 	if _, err := e.reconcile(now, true); err != nil {
 		return err
+	}
+	if !deadline.IsZero() && time.Now().After(deadline) {
+		return errEntryWindowExpired
 	}
 	exitAt, err := nextOpen(now)
 	if err != nil {
@@ -328,7 +337,7 @@ func (e *Engine) Enter(rule string, stop, profitR float64, now time.Time) error 
 	intent := Intent{Side: sideBuy, Rule: rule, Stop: stop, ProfitR: profitR, ExitAt: exitAt, Since: now, Qty: lot}
 	next := e.State
 	next.LastDay = dayKey(now)
-	return e.submit(next, intent)
+	return e.submit(next, intent, deadline)
 }
 
 func (e *Engine) Latch(reason string) error {
@@ -366,14 +375,18 @@ func (e *Engine) Exit(reason string, now time.Time, smoke bool) error {
 	}
 	next := e.State
 	next.ExitRetry = now.Add(6 * time.Second)
-	return e.submit(next, Intent{Side: sideSell, Rule: next.Position.Reason, Since: now, Qty: qty})
+	return e.submit(next, Intent{Side: sideSell, Rule: next.Position.Reason, Since: now, Qty: qty}, time.Time{})
 }
 
-func (e *Engine) submit(next State, i Intent) error {
+func (e *Engine) submit(next State, i Intent, deadline time.Time) error {
 	i.Remark = fmt.Sprintf("mnq11-%d-%d", i.Side, i.Since.UnixNano())
 	next.Pending = &i
+	prior := e.State
 	if err := e.commit(next); err != nil {
 		return err
+	}
+	if !deadline.IsZero() && time.Now().After(deadline) {
+		return errors.Join(errEntryWindowExpired, e.commit(prior))
 	}
 	e.Emit("order_intent", i)
 	id, err := e.Broker.Place(i)

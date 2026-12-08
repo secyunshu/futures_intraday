@@ -14,6 +14,7 @@ const (
 	barSpan    = 15 * time.Minute
 	window     = 78
 	tickSize   = 0.25
+	minHistory = 104 // Four full-session equivalents, including the decision bar.
 )
 
 //go:embed sessions.csv
@@ -175,31 +176,43 @@ func evaluate(bars []Bar, end time.Time) (Decision, error) {
 	seen := make(map[time.Time]bool)
 	for _, b := range bars {
 		day := dayKey(b.End)
-		if b.End.After(end) || sessions[day] != "16:00" ||
-			b.End.Before(at(day, "09:45")) || b.End.After(at(day, "16:00")) {
+		// The research series keeps observed bars in this clock window,
+		// including CME trading on NYSE holidays and half-days.
+		if b.End.After(end) || b.End.Before(at(day, "09:45")) || b.End.After(at(day, "16:00")) {
 			continue
 		}
 		if b.End.Second() != 0 || b.End.Minute()%15 != 0 ||
 			(len(history) != 0 && !b.End.After(history[len(history)-1].End)) {
 			return Decision{}, errors.New("unsorted, duplicate or misaligned 15-minute bar")
 		}
+		if len(history) > 0 {
+			previous := history[len(history)-1].End
+			if dayKey(previous) == day && b.End.Sub(previous) != barSpan {
+				return Decision{}, fmt.Errorf("gapped RTH prices before %s", b.End.Format(time.RFC3339))
+			}
+		}
 		seen[b.End] = true
 		history = append(history, b)
 	}
 	n := len(history)
-	if n <= window+1 || !history[n-1].End.Equal(end) {
-		return Decision{}, fmt.Errorf("latest complete bar or 78-bar warmup unavailable (%d RTH bars)", n)
+	if n < minHistory || !history[n-1].End.Equal(end) {
+		return Decision{}, fmt.Errorf("latest complete bar or %d-bar warmup unavailable (%d RTH bars)", minHistory, n)
 	}
-	for d, count := at(dayKey(end), "09:45"), 0; count < window; d = d.AddDate(0, 0, -1) {
-		if sessions[dayKey(d)] != "16:00" {
+	count := 0
+	for d := at(dayKey(end), "09:45"); count <= window && !d.Before(at(dayKey(history[0].End), "09:45")); d = d.AddDate(0, 0, -1) {
+		closeAt := sessions[dayKey(d)]
+		if closeAt == "" {
 			continue
 		}
-		for b := d; !b.After(end) && !b.After(at(dayKey(d), "16:00")); b = b.Add(barSpan) {
+		for b := d; !b.After(end) && !b.After(at(dayKey(d), closeAt)); b = b.Add(barSpan) {
 			if !seen[b] {
 				return Decision{}, fmt.Errorf("gapped warmup at %s", b.Format(time.RFC3339))
 			}
 			count++
 		}
+	}
+	if count <= window {
+		return Decision{}, errors.New("insufficient verified NYSE-session history")
 	}
 	ema, atr := history[0].Close, 0.0
 	dayStart := n - 1

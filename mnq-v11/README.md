@@ -32,7 +32,7 @@ go vet ./...
 go build -trimpath -o bin/mnq-v11 .
 ```
 
-Go 运行无第三方模块。sessions.csv 嵌入 2026–2027 XNYS 交易日，超出范围会停止使用未知日历的入场与退出计划。设计与验收见 [DESIGN.md](DESIGN.md) 和 [REVIEW.md](REVIEW.md)。
+Go 运行无第三方模块。sessions.csv 嵌入 2025 年第四季度至 2027 年 XNYS 交易日，含用于历史预热核对的 2025 年数据。指标保留已观察到的 CME 短时段 K 线，开仓仍受完整 NYSE 日历门禁。指标至少需要 104 根有效窗口 K 线和连续性检查。设计与验收见 [DESIGN.md](DESIGN.md)、[REVIEW.md](REVIEW.md) 和 [口径复核](PARITY_REVIEW.md)。
 
 2026-12-08 执行修复、换月与部署验收见 [项目快照](SNAPSHOT.md)。
 

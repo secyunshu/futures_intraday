@@ -7,9 +7,11 @@ import (
 	"os"
 	"strconv"
 	"testing"
+	"time"
 )
 
-func TestHistoricalV11SignalsMatchIndependentResearchReplay(t *testing.T) {
+func historicalParityBars(t *testing.T) []Bar {
+	t.Helper()
 	f, err := os.Open("testdata/mnq_15m_parity.csv")
 	if err != nil {
 		t.Fatal(err)
@@ -39,27 +41,59 @@ func TestHistoricalV11SignalsMatchIndependentResearchReplay(t *testing.T) {
 			bars = append(bars, Bar{et(row[0]), v[0], v[1], v[2], v[3], v[4]})
 		}
 	}
-	cases := []struct {
-		ts, rule string
-		stop     float64
-		ema, atr float64
-		tests    int
-	}{
-		{"2026-11-30 09:45:00", "", 0, 25979.17603351, 219.97089540, 2},
-		{"2026-11-30 12:15:00", "ORB", 26901.50, 26323.19591140, 166.50754584, 2},
-		{"2026-11-30 13:00:00", "B", 26964.75, 26416.01796655, 150.34213856, 3},
-		{"2026-12-01 10:00:00", "B", 27072.75, 26737.51070270, 119.35691639, 2},
-		{"2026-12-01 11:00:00", "ORB", 27140.50, 26823.46933948, 131.48105318, 1},
-		{"2026-12-02 09:45:00", "", 0, 27208.13110659, 86.76525637, 2},
+	return bars
+}
+
+func TestHistoricalV11SignalsMatchResearchOracleAfterShortSessions(t *testing.T) {
+	bars := historicalParityBars(t)
+	f, err := os.Open("testdata/mnq_research_oracle.csv")
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, c := range cases {
-		got, err := evaluate(bars, et(c.ts))
+	defer f.Close()
+	rows, err := csv.NewReader(f).ReadAll()
+	if err != nil || len(rows) != 7 {
+		t.Fatalf("expected one header and six research records: %v", err)
+	}
+	for _, row := range rows[1:] {
+		oracleFloat := func(col int) float64 {
+			val, err := strconv.ParseFloat(row[col], 64)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return val
+		}
+		wantORB, wantB := row[3] == "True", row[4] == "True"
+		wantRule := ""
+		if wantORB {
+			wantRule = "ORB"
+		} else if wantB {
+			wantRule = "B"
+		}
+		got, err := evaluate(bars, et(row[0]))
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got.Rule != c.rule || got.Stop != c.stop || got.BTests != c.tests ||
-			math.Abs(got.EMA-c.ema) > 1e-7 || math.Abs(got.ATR-c.atr) > 1e-7 {
-			t.Errorf("%s disagrees with independent expected values: %+v", c.ts, got)
+		if got.Rule != wantRule || got.ORB != wantORB || got.B != wantB || got.Stop != oracleFloat(5) ||
+			float64(got.BTests) != oracleFloat(6) || got.Reference != oracleFloat(7) ||
+			math.Abs(got.EMA-oracleFloat(1)) > 1e-7 || math.Abs(got.ATR-oracleFloat(2)) > 1e-7 {
+			t.Errorf("%s disagrees with research oracle %v: %+v", row[0], row[1:], got)
+		}
+	}
+}
+
+func TestSignalEvaluationRejectsShallowEMASeed(t *testing.T) {
+	bars := historicalParityBars(t)
+	end := et("2026-12-02 09:45:00")
+	if _, err := evaluate(bars[len(bars)-100:], end); err == nil {
+		t.Fatal("100 bars meet the breakout lookback but are insufficient for the EMA warmup gate")
+	}
+}
+
+func TestShortSessionBarsAreHistoryOnly(t *testing.T) {
+	for _, end := range []string{"2026-11-26 10:45:00", "2026-11-27 10:45:00"} {
+		if !entryBar(et(end).Add(5 * time.Second)).IsZero() {
+			t.Fatalf("a shortened session must remain ineligible for entry: %s", end)
 		}
 	}
 }

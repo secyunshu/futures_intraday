@@ -219,3 +219,16 @@ func TestRepairTradeDuringSlowBrokerReadIsNotDiscarded(t *testing.T) {
 		t.Fatalf("ticks arriving during an account read must still be processed: %v", err)
 	}
 }
+
+func TestEntryDoesNotSendAfterSlowReconciliationConsumesWindow(t *testing.T) {
+	b := &repairLatencyBroker{}
+	b.duringSnapshot = func() { time.Sleep(20 * time.Millisecond) }
+	e := newTestEngine(t, &b.testBroker)
+	e.Broker = b
+	start := time.Now()
+	err := e.enterBefore("ORB", 26400, 0, start, start.Add(5*time.Millisecond))
+	if !errors.Is(err, errEntryWindowExpired) || len(b.changes) != 0 ||
+		e.State.Pending != nil || e.State.LastDay != "" {
+		t.Fatalf("slow snapshot must not create an order or consume the daily attempt: %v", err)
+	}
+}
