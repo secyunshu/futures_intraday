@@ -1,0 +1,627 @@
+{
+  "by_year_raw": [
+    {
+      "year": 2020,
+      "bars": 16223,
+      "sessions": 179,
+      "rth_bars": 4620,
+      "rth_days": 179,
+      "zero_vol_bars": 113,
+      "flat_bars": 113,
+      "bad_ohlc": 0,
+      "dup_dt": 0,
+      "max_abs_ret1_pct": 1.8287449659998734
+    },
+    {
+      "year": 2021,
+      "bars": 23512,
+      "sessions": 259,
+      "rth_bars": 6625,
+      "rth_days": 258,
+      "zero_vol_bars": 11,
+      "flat_bars": 11,
+      "bad_ohlc": 0,
+      "dup_dt": 0,
+      "max_abs_ret1_pct": 1.3327179368833986
+    },
+    {
+      "year": 2022,
+      "bars": 23609,
+      "sessions": 258,
+      "rth_bars": 6613,
+      "rth_days": 258,
+      "zero_vol_bars": 0,
+      "flat_bars": 0,
+      "bad_ohlc": 0,
+      "dup_dt": 0,
+      "max_abs_ret1_pct": 3.7688547194250632
+    },
+    {
+      "year": 2023,
+      "bars": 23563,
+      "sessions": 258,
+      "rth_bars": 6576,
+      "rth_days": 257,
+      "zero_vol_bars": 0,
+      "flat_bars": 0,
+      "bad_ohlc": 0,
+      "dup_dt": 0,
+      "max_abs_ret1_pct": 1.3999155405405306
+    },
+    {
+      "year": 2024,
+      "bars": 23671,
+      "sessions": 259,
+      "rth_bars": 6617,
+      "rth_days": 259,
+      "zero_vol_bars": 0,
+      "flat_bars": 0,
+      "bad_ohlc": 0,
+      "dup_dt": 0,
+      "max_abs_ret1_pct": 1.8861267911419843
+    },
+    {
+      "year": 2025,
+      "bars": 23549,
+      "sessions": 258,
+      "rth_bars": 6565,
+      "rth_days": 257,
+      "zero_vol_bars": 43,
+      "flat_bars": 43,
+      "bad_ohlc": 0,
+      "dup_dt": 0,
+      "max_abs_ret1_pct": 4.543129901125131
+    },
+    {
+      "year": 2026,
+      "bars": 21852,
+      "sessions": 240,
+      "rth_bars": 6093,
+      "rth_days": 238,
+      "zero_vol_bars": 0,
+      "flat_bars": 0,
+      "bad_ohlc": 0,
+      "dup_dt": 0,
+      "max_abs_ret1_pct": 3.520581215191987
+    }
+  ],
+  "by_year_clean": [
+    {
+      "year": 2020,
+      "bars": 16110,
+      "sessions": 178,
+      "rth_bars": 4558,
+      "rth_days": 178,
+      "zero_vol_bars": 0,
+      "flat_bars": 0,
+      "bad_ohlc": 0,
+      "dup_dt": 0,
+      "max_abs_ret1_pct": 1.8287449659998734
+    },
+    {
+      "year": 2021,
+      "bars": 23501,
+      "sessions": 259,
+      "rth_bars": 6625,
+      "rth_days": 258,
+      "zero_vol_bars": 0,
+      "flat_bars": 0,
+      "bad_ohlc": 0,
+      "dup_dt": 0,
+      "max_abs_ret1_pct": 1.3327179368833986
+    },
+    {
+      "year": 2022,
+      "bars": 23609,
+      "sessions": 258,
+      "rth_bars": 6613,
+      "rth_days": 258,
+      "zero_vol_bars": 0,
+      "flat_bars": 0,
+      "bad_ohlc": 0,
+      "dup_dt": 0,
+      "max_abs_ret1_pct": 3.7688547194250632
+    },
+    {
+      "year": 2023,
+      "bars": 23563,
+      "sessions": 258,
+      "rth_bars": 6576,
+      "rth_days": 257,
+      "zero_vol_bars": 0,
+      "flat_bars": 0,
+      "bad_ohlc": 0,
+      "dup_dt": 0,
+      "max_abs_ret1_pct": 1.3999155405405306
+    },
+    {
+      "year": 2024,
+      "bars": 23671,
+      "sessions": 259,
+      "rth_bars": 6617,
+      "rth_days": 259,
+      "zero_vol_bars": 0,
+      "flat_bars": 0,
+      "bad_ohlc": 0,
+      "dup_dt": 0,
+      "max_abs_ret1_pct": 1.8861267911419843
+    },
+    {
+      "year": 2025,
+      "bars": 23506,
+      "sessions": 258,
+      "rth_bars": 6565,
+      "rth_days": 257,
+      "zero_vol_bars": 0,
+      "flat_bars": 0,
+      "bad_ohlc": 0,
+      "dup_dt": 0,
+      "max_abs_ret1_pct": 4.543129901125131
+    },
+    {
+      "year": 2026,
+      "bars": 21852,
+      "sessions": 240,
+      "rth_bars": 6093,
+      "rth_days": 238,
+      "zero_vol_bars": 0,
+      "flat_bars": 0,
+      "bad_ohlc": 0,
+      "dup_dt": 0,
+      "max_abs_ret1_pct": 3.520581215191987
+    }
+  ],
+  "global": {
+    "raw_bars": 155979,
+    "dup_dt_raw": 0,
+    "sorted": true,
+    "bad_ohlc_raw": 0,
+    "bad_ohlc_clean": 0,
+    "zero_vol_raw": 167,
+    "zero_vol_clean": 0,
+    "zero_vol_clean_rth": 0,
+    "flat_bars_raw": 167,
+    "flat_bars_clean": 0,
+    "negative_volume": 0,
+    "non_integer_volume": 0,
+    "non_tick_price_bars": 0
+  },
+  "dup_session_hm": 0,
+  "blank_bars": {
+    "n": 167,
+    "dates": {
+      "2020-04-01": 68,
+      "2020-05-25": 15,
+      "2020-07-03": 15,
+      "2020-09-07": 15,
+      "2021-03-28": 11,
+      "2025-11-27": 8,
+      "2025-11-28": 35
+    },
+    "price_range": [
+      8766.75,
+      25345.0
+    ],
+    "valid_start_bars_removed": 0
+  },
+  "april_2020": {
+    "bars_2020_04_01": 68,
+    "all_blank": true,
+    "flat_price": 8766.75,
+    "bars_2020_04_02_to_04_25": 0,
+    "first_real_bar": "2020-04-26 18:15:00",
+    "bars_2020_04_26": 23
+  },
+  "extreme_bars": {
+    "n_gt5pct": 0,
+    "n_gt2pct": 13,
+    "n_gt1pct": 196,
+    "top": [],
+    "rth_only_gt5pct": 0
+  },
+  "boundary_gt2pct": {
+    "2025-04-07": -2.0587604546429383
+  },
+  "rth_daily_volume_by_year": [
+    {
+      "year": 2020,
+      "n": 178,
+      "median": 457038.0,
+      "mean": 478866.3595505618,
+      "p10": 227733.8,
+      "p90": 726750.6,
+      "min": 10306.0,
+      "zero": 0
+    },
+    {
+      "year": 2021,
+      "n": 258,
+      "median": 633425.5,
+      "mean": 673780.1395348837,
+      "p10": 435738.5,
+      "p90": 1008825.8,
+      "min": 24072.0,
+      "zero": 0
+    },
+    {
+      "year": 2022,
+      "n": 258,
+      "median": 973608.0,
+      "mean": 981773.6395348837,
+      "p10": 714939.6,
+      "p90": 1334036.6,
+      "min": 33424.0,
+      "zero": 0
+    },
+    {
+      "year": 2023,
+      "n": 257,
+      "median": 788001.0,
+      "mean": 783618.6459143969,
+      "p10": 611690.2,
+      "p90": 1037015.6,
+      "min": 25831.0,
+      "zero": 0
+    },
+    {
+      "year": 2024,
+      "n": 259,
+      "median": 954522.0,
+      "mean": 959020.0617760618,
+      "p10": 705507.4,
+      "p90": 1281113.8000000003,
+      "min": 60211.0,
+      "zero": 0
+    },
+    {
+      "year": 2025,
+      "n": 257,
+      "median": 1093846.0,
+      "mean": 1141968.2412451361,
+      "p10": 709925.0,
+      "p90": 1767717.8,
+      "min": 52932.0,
+      "zero": 0
+    },
+    {
+      "year": 2026,
+      "n": 238,
+      "median": 1602772.5,
+      "mean": 1642602.5672268907,
+      "p10": 1102219.3,
+      "p90": 2310263.7,
+      "min": 149379.0,
+      "zero": 0
+    }
+  ],
+  "rth_bar_volume_by_year": [
+    {
+      "year": 2020,
+      "median": 15428.0,
+      "mean": 18700.79245283019,
+      "p99": 64338.45000000003,
+      "max": 105560.0
+    },
+    {
+      "year": 2021,
+      "median": 20886.0,
+      "mean": 26239.286943396226,
+      "p99": 88452.32,
+      "max": 150434.0
+    },
+    {
+      "year": 2022,
+      "median": 32227.0,
+      "mean": 38302.9788295781,
+      "p99": 109406.76000000001,
+      "max": 172322.0
+    },
+    {
+      "year": 2023,
+      "median": 24940.0,
+      "mean": 30624.998783454987,
+      "p99": 92411.5,
+      "max": 134332.0
+    },
+    {
+      "year": 2024,
+      "median": 30599.0,
+      "mean": 37537.584403808374,
+      "p99": 111799.92000000003,
+      "max": 168697.0
+    },
+    {
+      "year": 2025,
+      "median": 37533.0,
+      "mean": 44704.62117288652,
+      "p99": 136422.87999999998,
+      "max": 204487.0
+    },
+    {
+      "year": 2026,
+      "median": 50176.0,
+      "mean": 64162.05662235352,
+      "p99": 209204.83999999997,
+      "max": 293289.0
+    }
+  ],
+  "volume_level": {
+    "median_2020": 457038.0,
+    "median_2021plus": 932192.0,
+    "ratio_2020_vs_2021plus": 0.490283117641001,
+    "units": "contracts (MNQ micro, $2/point)",
+    "daily_volume_cv_2021plus": 0.456864053216742
+  },
+  "zero_vol_clean_detail": {
+    "n": 0,
+    "dates": {},
+    "in_rth": 0
+  },
+  "volume_outliers": {
+    "p999": 221761.68799999944,
+    "max": 293289.0,
+    "max_bar": "2026-06-25 10:00:00",
+    "n_gt_p999": 44
+  },
+  "rth_hm_volume": [
+    {
+      "hm": "09:45",
+      "median": 84347.0,
+      "mean": 91425.8,
+      "size": 1705
+    },
+    {
+      "hm": "10:00",
+      "median": 64004.0,
+      "mean": 71012.0,
+      "size": 1705
+    },
+    {
+      "hm": "10:15",
+      "median": 62349.0,
+      "mean": 68091.0,
+      "size": 1705
+    },
+    {
+      "hm": "10:30",
+      "median": 52223.0,
+      "mean": 57773.6,
+      "size": 1705
+    },
+    {
+      "hm": "10:45",
+      "median": 47899.0,
+      "mean": 53409.1,
+      "size": 1705
+    },
+    {
+      "hm": "11:00",
+      "median": 41372.0,
+      "mean": 47095.2,
+      "size": 1705
+    },
+    {
+      "hm": "11:15",
+      "median": 39148.0,
+      "mean": 43759.8,
+      "size": 1705
+    },
+    {
+      "hm": "11:30",
+      "median": 32984.0,
+      "mean": 38131.9,
+      "size": 1705
+    },
+    {
+      "hm": "11:45",
+      "median": 31763.0,
+      "mean": 36347.2,
+      "size": 1705
+    },
+    {
+      "hm": "12:00",
+      "median": 28129.0,
+      "mean": 32376.5,
+      "size": 1705
+    },
+    {
+      "hm": "12:15",
+      "median": 27299.0,
+      "mean": 30937.8,
+      "size": 1705
+    },
+    {
+      "hm": "12:30",
+      "median": 24384.0,
+      "mean": 28106.6,
+      "size": 1705
+    },
+    {
+      "hm": "12:45",
+      "median": 22802.0,
+      "mean": 26828.0,
+      "size": 1705
+    },
+    {
+      "hm": "13:00",
+      "median": 21595.0,
+      "mean": 25372.3,
+      "size": 1705
+    },
+    {
+      "hm": "13:15",
+      "median": 23615.5,
+      "mean": 27129.7,
+      "size": 1660
+    },
+    {
+      "hm": "13:30",
+      "median": 21555.0,
+      "mean": 25338.7,
+      "size": 1647
+    },
+    {
+      "hm": "13:45",
+      "median": 21378.0,
+      "mean": 25380.7,
+      "size": 1647
+    },
+    {
+      "hm": "14:00",
+      "median": 19828.0,
+      "mean": 23314.6,
+      "size": 1647
+    },
+    {
+      "hm": "14:15",
+      "median": 23251.0,
+      "mean": 27776.7,
+      "size": 1647
+    },
+    {
+      "hm": "14:30",
+      "median": 21610.0,
+      "mean": 24954.8,
+      "size": 1647
+    },
+    {
+      "hm": "14:45",
+      "median": 21355.0,
+      "mean": 26208.9,
+      "size": 1647
+    },
+    {
+      "hm": "15:00",
+      "median": 20804.0,
+      "mean": 25211.3,
+      "size": 1647
+    },
+    {
+      "hm": "15:15",
+      "median": 23319.0,
+      "mean": 27543.7,
+      "size": 1647
+    },
+    {
+      "hm": "15:30",
+      "median": 21596.0,
+      "mean": 25563.7,
+      "size": 1647
+    },
+    {
+      "hm": "15:45",
+      "median": 23438.0,
+      "mean": 27518.0,
+      "size": 1647
+    },
+    {
+      "hm": "16:00",
+      "median": 36575.0,
+      "mean": 40005.3,
+      "size": 1647
+    }
+  ],
+  "price": {
+    "min_close": 8570.75,
+    "max_close": 31612.0,
+    "min_dt": "2020-05-03 19:45:00",
+    "max_dt": "2026-10-06 11:15:00"
+  },
+  "blank_in_rth_after_valid_start": {
+    "n": 36,
+    "days": {
+      "2020-05-25": 12,
+      "2020-07-03": 12,
+      "2020-09-07": 12
+    }
+  },
+  "top10_bar_moves": [
+    {
+      "dt": "2025-04-09 13:30:00",
+      "open": 17598.0,
+      "close": 18397.5,
+      "volume": 139163.0,
+      "is_rth": true,
+      "ret1_pct": 4.543129901125131
+    },
+    {
+      "dt": "2025-04-07 10:15:00",
+      "open": 17273.0,
+      "close": 17955.5,
+      "volume": 185493.0,
+      "is_rth": true,
+      "ret1_pct": 3.9437312763216825
+    },
+    {
+      "dt": "2022-07-13 08:45:00",
+      "open": 11925.5,
+      "close": 11515.5,
+      "volume": 93899.0,
+      "is_rth": false,
+      "ret1_pct": -3.7688547194250632
+    },
+    {
+      "dt": "2026-03-23 07:15:00",
+      "open": 23881.0,
+      "close": 24721.75,
+      "volume": 50837.0,
+      "is_rth": false,
+      "ret1_pct": 3.520581215191987
+    },
+    {
+      "dt": "2022-11-10 08:45:00",
+      "open": 10877.75,
+      "close": 11260.25,
+      "volume": 98969.0,
+      "is_rth": false,
+      "ret1_pct": 3.4854333241429947
+    },
+    {
+      "dt": "2025-04-07 10:30:00",
+      "open": 17956.0,
+      "close": 17361.75,
+      "volume": 204487.0,
+      "is_rth": true,
+      "ret1_pct": -3.3067862214920196
+    },
+    {
+      "dt": "2022-10-13 08:45:00",
+      "open": 10848.75,
+      "close": 10531.75,
+      "volume": 107515.0,
+      "is_rth": false,
+      "ret1_pct": -3.2319566315982873
+    },
+    {
+      "dt": "2025-04-07 10:00:00",
+      "open": 16755.25,
+      "close": 17274.25,
+      "volume": 144330.0,
+      "is_rth": true,
+      "ret1_pct": 3.1006132589265656
+    },
+    {
+      "dt": "2022-09-13 08:45:00",
+      "open": 12923.5,
+      "close": 12528.75,
+      "volume": 70916.0,
+      "is_rth": false,
+      "ret1_pct": -3.0526376878881045
+    },
+    {
+      "dt": "2026-11-23 09:00:00",
+      "open": 25930.25,
+      "close": 26681.75,
+      "volume": 91285.0,
+      "is_rth": false,
+      "ret1_pct": 2.8991515618974173
+    }
+  ],
+  "gap_frequency": {
+    "sessions": 1709,
+    "n_abs_gt_0.5pct": 58,
+    "n_abs_gt_1pct": 30,
+    "n_abs_gt_2pct": 1,
+    "rth_max_abs_bar_move_pct": 4.543129901125131
+  }
+}

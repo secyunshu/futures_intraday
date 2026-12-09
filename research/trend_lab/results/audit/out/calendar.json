@@ -1,0 +1,826 @@
+{
+  "scale": {
+    "raw_bars": 155979,
+    "raw_start": "2020-04-01 00:00:00",
+    "raw_end": "2026-12-02 23:30:00",
+    "clean_bars": 155812,
+    "clean_start": "2020-04-26 18:15:00",
+    "clean_end": "2026-12-02 23:30:00",
+    "sessions_raw": 1711,
+    "sessions_clean": 1710,
+    "rth_bars": 43647,
+    "rth_days": 1705,
+    "non_rth_bars": 112165
+  },
+  "rth_bars_per_day_dist": {
+    "14": 45,
+    "15": 13,
+    "26": 1647
+  },
+  "short_days": [
+    {
+      "day": "2020-05-25",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2020-07-03",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2020-09-07",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2020-11-26",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2020-11-27",
+      "n_bars": 15,
+      "first_label": "09:45",
+      "last_label": "13:15",
+      "in_nyse": true,
+      "nyse_early_close": true,
+      "zero_vol_bars": 0,
+      "kind": "NYSE半日市(期货13:15收)"
+    },
+    {
+      "day": "2020-12-24",
+      "n_bars": 15,
+      "first_label": "09:45",
+      "last_label": "13:15",
+      "in_nyse": true,
+      "nyse_early_close": true,
+      "zero_vol_bars": 0,
+      "kind": "NYSE半日市(期货13:15收)"
+    },
+    {
+      "day": "2021-01-18",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2021-02-15",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2021-05-31",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2021-07-05",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2021-09-06",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2021-11-25",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2021-11-26",
+      "n_bars": 15,
+      "first_label": "09:45",
+      "last_label": "13:15",
+      "in_nyse": true,
+      "nyse_early_close": true,
+      "zero_vol_bars": 0,
+      "kind": "NYSE半日市(期货13:15收)"
+    },
+    {
+      "day": "2022-01-17",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2022-02-21",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2022-05-30",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2022-06-20",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2022-07-04",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2022-09-05",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2022-11-24",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2022-11-25",
+      "n_bars": 15,
+      "first_label": "09:45",
+      "last_label": "13:15",
+      "in_nyse": true,
+      "nyse_early_close": true,
+      "zero_vol_bars": 0,
+      "kind": "NYSE半日市(期货13:15收)"
+    },
+    {
+      "day": "2023-01-16",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2023-02-20",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2023-05-29",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2023-06-19",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2023-07-03",
+      "n_bars": 15,
+      "first_label": "09:45",
+      "last_label": "13:15",
+      "in_nyse": true,
+      "nyse_early_close": true,
+      "zero_vol_bars": 0,
+      "kind": "NYSE半日市(期货13:15收)"
+    },
+    {
+      "day": "2023-07-04",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2023-09-04",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2023-11-23",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2023-11-24",
+      "n_bars": 15,
+      "first_label": "09:45",
+      "last_label": "13:15",
+      "in_nyse": true,
+      "nyse_early_close": true,
+      "zero_vol_bars": 0,
+      "kind": "NYSE半日市(期货13:15收)"
+    },
+    {
+      "day": "2024-01-15",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2024-02-19",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2024-05-27",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2024-06-19",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2024-07-03",
+      "n_bars": 15,
+      "first_label": "09:45",
+      "last_label": "13:15",
+      "in_nyse": true,
+      "nyse_early_close": true,
+      "zero_vol_bars": 0,
+      "kind": "NYSE半日市(期货13:15收)"
+    },
+    {
+      "day": "2024-07-04",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2024-09-02",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2024-11-28",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2024-11-29",
+      "n_bars": 15,
+      "first_label": "09:45",
+      "last_label": "13:15",
+      "in_nyse": true,
+      "nyse_early_close": true,
+      "zero_vol_bars": 0,
+      "kind": "NYSE半日市(期货13:15收)"
+    },
+    {
+      "day": "2024-12-24",
+      "n_bars": 15,
+      "first_label": "09:45",
+      "last_label": "13:15",
+      "in_nyse": true,
+      "nyse_early_close": true,
+      "zero_vol_bars": 0,
+      "kind": "NYSE半日市(期货13:15收)"
+    },
+    {
+      "day": "2025-01-20",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2025-02-17",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2025-05-26",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2025-06-19",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2025-07-03",
+      "n_bars": 15,
+      "first_label": "09:45",
+      "last_label": "13:15",
+      "in_nyse": true,
+      "nyse_early_close": true,
+      "zero_vol_bars": 0,
+      "kind": "NYSE半日市(期货13:15收)"
+    },
+    {
+      "day": "2025-07-04",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2025-09-01",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2025-11-27",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2025-11-28",
+      "n_bars": 15,
+      "first_label": "09:45",
+      "last_label": "13:15",
+      "in_nyse": true,
+      "nyse_early_close": true,
+      "zero_vol_bars": 0,
+      "kind": "NYSE半日市(期货13:15收)"
+    },
+    {
+      "day": "2025-12-24",
+      "n_bars": 15,
+      "first_label": "09:45",
+      "last_label": "13:15",
+      "in_nyse": true,
+      "nyse_early_close": true,
+      "zero_vol_bars": 0,
+      "kind": "NYSE半日市(期货13:15收)"
+    },
+    {
+      "day": "2026-01-19",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2026-02-16",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2026-05-25",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2026-06-19",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2026-07-03",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2026-09-07",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2026-11-26",
+      "n_bars": 14,
+      "first_label": "09:45",
+      "last_label": "13:00",
+      "in_nyse": false,
+      "nyse_early_close": false,
+      "zero_vol_bars": 0,
+      "kind": "NYSE休市/期货假日缩短时段(13:00收)"
+    },
+    {
+      "day": "2026-11-27",
+      "n_bars": 15,
+      "first_label": "09:45",
+      "last_label": "13:15",
+      "in_nyse": true,
+      "nyse_early_close": true,
+      "zero_vol_bars": 0,
+      "kind": "NYSE半日市(期货13:15收)"
+    }
+  ],
+  "nyse_early_close_expected": [
+    "2020-11-27",
+    "2020-12-24",
+    "2021-11-26",
+    "2022-11-25",
+    "2023-07-03",
+    "2023-11-24",
+    "2024-07-03",
+    "2024-11-29",
+    "2024-12-24",
+    "2025-07-03",
+    "2025-11-28",
+    "2025-12-24",
+    "2026-11-27"
+  ],
+  "nyse_xcheck": {
+    "nyse_sessions": 1660,
+    "nyse_first": "2020-04-27",
+    "nyse_last": "2026-12-02",
+    "rth_days": 1705,
+    "diff": 45,
+    "nyse_open_but_no_rth": [],
+    "rth_without_nyse": [
+      "2020-05-25",
+      "2020-07-03",
+      "2020-09-07",
+      "2020-11-26",
+      "2021-01-18",
+      "2021-02-15",
+      "2021-05-31",
+      "2021-07-05",
+      "2021-09-06",
+      "2021-11-25",
+      "2022-01-17",
+      "2022-02-21",
+      "2022-05-30",
+      "2022-06-20",
+      "2022-07-04",
+      "2022-09-05",
+      "2022-11-24",
+      "2023-01-16",
+      "2023-02-20",
+      "2023-05-29",
+      "2023-06-19",
+      "2023-07-04",
+      "2023-09-04",
+      "2023-11-23",
+      "2024-01-15",
+      "2024-02-19",
+      "2024-05-27",
+      "2024-06-19",
+      "2024-07-04",
+      "2024-09-02",
+      "2024-11-28",
+      "2025-01-20",
+      "2025-02-17",
+      "2025-05-26",
+      "2025-06-19",
+      "2025-07-04",
+      "2025-09-01",
+      "2025-11-27",
+      "2026-01-19",
+      "2026-02-16",
+      "2026-05-25",
+      "2026-06-19",
+      "2026-07-03",
+      "2026-09-07",
+      "2026-11-26"
+    ]
+  },
+  "by_year": [
+    {
+      "year": 2020,
+      "nyse_sessions": 174,
+      "rth_days": 178,
+      "full_26": 172,
+      "nyse_half_15": 2,
+      "holiday_14": 4
+    },
+    {
+      "year": 2021,
+      "nyse_sessions": 252,
+      "rth_days": 258,
+      "full_26": 251,
+      "nyse_half_15": 1,
+      "holiday_14": 6
+    },
+    {
+      "year": 2022,
+      "nyse_sessions": 251,
+      "rth_days": 258,
+      "full_26": 250,
+      "nyse_half_15": 1,
+      "holiday_14": 7
+    },
+    {
+      "year": 2023,
+      "nyse_sessions": 250,
+      "rth_days": 257,
+      "full_26": 248,
+      "nyse_half_15": 2,
+      "holiday_14": 7
+    },
+    {
+      "year": 2024,
+      "nyse_sessions": 252,
+      "rth_days": 259,
+      "full_26": 249,
+      "nyse_half_15": 3,
+      "holiday_14": 7
+    },
+    {
+      "year": 2025,
+      "nyse_sessions": 250,
+      "rth_days": 257,
+      "full_26": 247,
+      "nyse_half_15": 3,
+      "holiday_14": 7
+    },
+    {
+      "year": 2026,
+      "nyse_sessions": 231,
+      "rth_days": 238,
+      "full_26": 230,
+      "nyse_half_15": 1,
+      "holiday_14": 7
+    }
+  ],
+  "session_grid_patterns": {
+    "(0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210, 225, 240, 255, 270, 285, 300, 315, 330, 345, 360, 375, 390, 405, 420, 435, 450, 465, 480, 495, 510, 525, 540, 555, 570, 585, 600, 615, 630, 645, 660, 675, 690, 705, 720, 735, 750, 765, 780, 795, 810, 825, 840, 855, 870, 885, 900, 915, 930, 945, 960, 975, 990, 1005, 1020, 1095, 1110, 1125, 1140, 1155, 1170, 1185, 1200, 1215, 1230, 1245, 1260, 1275, 1290, 1305, 1320, 1335, 1350, 1365, 1380, 1395, 1410, 1425)": 1301,
+    "(0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210, 225, 240, 255, 270, 285, 300, 315, 330, 345, 360, 375, 390, 405, 420, 435, 450, 465, 480, 495, 510, 525, 540, 555, 570, 585, 600, 615, 630, 645, 660, 675, 690, 705, 720, 735, 750, 765, 780, 795, 810, 825, 840, 855, 870, 885, 900, 915, 930, 945, 960, 975, 1005, 1020, 1095, 1110, 1125, 1140, 1155, 1170, 1185, 1200, 1215, 1230, 1245, 1260, 1275, 1290, 1305, 1320, 1335, 1350, 1365, 1380, 1395, 1410, 1425)": 349,
+    "(0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210, 225, 240, 255, 270, 285, 300, 315, 330, 345, 360, 375, 390, 405, 420, 435, 450, 465, 480, 495, 510, 525, 540, 555, 570, 585, 600, 615, 630, 645, 660, 675, 690, 705, 720, 735, 750, 765, 780, 1095, 1110, 1125, 1140, 1155, 1170, 1185, 1200, 1215, 1230, 1245, 1260, 1275, 1290, 1305, 1320, 1335, 1350, 1365, 1380, 1395, 1410, 1425)": 42,
+    "(0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210, 225, 240, 255, 270, 285, 300, 315, 330, 345, 360, 375, 390, 405, 420, 435, 450, 465, 480, 495, 510, 525, 540, 555, 570, 585, 600, 615, 630, 645, 660, 675, 690, 705, 720, 735, 750, 765, 780, 795, 1095, 1110, 1125, 1140, 1155, 1170, 1185, 1200, 1215, 1230, 1245, 1260, 1275, 1290, 1305, 1320, 1335, 1350, 1365, 1380, 1395, 1410, 1425)": 13,
+    "(0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210, 225, 240, 255, 270, 285, 300, 315, 330, 345, 360, 375, 390, 405, 420, 435, 450, 465, 480, 495, 510, 525, 540, 555, 1095, 1110, 1125, 1140, 1155, 1170, 1185, 1200, 1215, 1230, 1245, 1260, 1275, 1290, 1305, 1320, 1335, 1350, 1365, 1380, 1395, 1410, 1425)": 3,
+    "(0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210, 225, 240, 255, 270, 285, 300, 315, 330, 345, 360, 375, 390, 405, 420, 435, 450, 465, 480, 495, 510, 525, 540, 555, 570, 585, 600, 615, 630, 645, 660, 675, 690, 705, 720, 735, 750, 765, 780, 795, 810, 825, 840, 855, 870, 885, 900, 915, 930, 945, 960, 975, 1005, 1020)": 1
+  },
+  "full_days_rth_grid_ok": 1647,
+  "structurally_absent_labels": [
+    "17:15",
+    "17:30",
+    "17:45",
+    "18:00"
+  ],
+  "sessions_without_1630": {
+    "n": 410,
+    "first": "2020-04-01",
+    "last": "2026-12-03"
+  },
+  "short_day_last_label": [
+    {
+      "last_label": "13:00",
+      "n_bars": 14,
+      "n": 45
+    },
+    {
+      "last_label": "13:15",
+      "n_bars": 15,
+      "n": 13
+    }
+  ],
+  "recommend": {
+    "nyse_early_close_days": [
+      "2020-11-27",
+      "2020-12-24",
+      "2021-11-26",
+      "2022-11-25",
+      "2023-07-03",
+      "2023-11-24",
+      "2024-07-03",
+      "2024-11-29",
+      "2024-12-24",
+      "2025-07-03",
+      "2025-11-28",
+      "2025-12-24",
+      "2026-11-27"
+    ],
+    "futures_holiday_session_days": [
+      "2020-05-25",
+      "2020-07-03",
+      "2020-09-07",
+      "2020-11-26",
+      "2021-01-18",
+      "2021-02-15",
+      "2021-05-31",
+      "2021-07-05",
+      "2021-09-06",
+      "2021-11-25",
+      "2022-01-17",
+      "2022-02-21",
+      "2022-05-30",
+      "2022-06-20",
+      "2022-07-04",
+      "2022-09-05",
+      "2022-11-24",
+      "2023-01-16",
+      "2023-02-20",
+      "2023-05-29",
+      "2023-06-19",
+      "2023-07-04",
+      "2023-09-04",
+      "2023-11-23",
+      "2024-01-15",
+      "2024-02-19",
+      "2024-05-27",
+      "2024-06-19",
+      "2024-07-04",
+      "2024-09-02",
+      "2024-11-28",
+      "2025-01-20",
+      "2025-02-17",
+      "2025-05-26",
+      "2025-06-19",
+      "2025-07-04",
+      "2025-09-01",
+      "2025-11-27",
+      "2026-01-19",
+      "2026-02-16",
+      "2026-05-25",
+      "2026-06-19",
+      "2026-07-03",
+      "2026-09-07",
+      "2026-11-26"
+    ]
+  }
+}

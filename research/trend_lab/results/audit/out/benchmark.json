@@ -1,0 +1,260 @@
+{
+  "SPY_integrity": {
+    "rows_full": 1678,
+    "first": "2020-04-01",
+    "last": "2026-12-03",
+    "rows_window": 1660,
+    "nyse_sessions_window": 1660,
+    "missing_sessions": [],
+    "non_nyse_rows": [],
+    "dup_dt": 0,
+    "nulls": 0,
+    "zero_or_neg_px": 0,
+    "open_outside_prev_range_pct": 0.06024096385542169
+  },
+  "SPY": {
+    "label": "SPY",
+    "start": "2020-04-27",
+    "end": "2026-12-02",
+    "start_px": 287.05,
+    "end_px": 738.86,
+    "n_days": 1659,
+    "years": 6.583333333333333,
+    "total_return_pct": 157.39766591186205,
+    "cagr_pct": 15.443721823050183,
+    "vol_ann_pct": 17.160296306704833,
+    "sharpe_rf0": 0.9228337506774343,
+    "sharpe_rf4": 0.6897375425171399,
+    "sortino_rf0": 1.2511587272145914,
+    "max_dd": {
+      "max_dd_pct": -25.36057440706705,
+      "peak": "2022-01-03",
+      "trough": "2022-10-12",
+      "recovery": "2024-01-19",
+      "dd_days_peak_to_trough": 282
+    },
+    "best_day_pct": 10.501933612632941,
+    "worst_day_pct": -5.854294764300372,
+    "hit_rate_pct": 54.43037974683544,
+    "skew": 0.06611288555510798,
+    "excess_kurt": 7.67572757582901,
+    "annual_returns": [
+      {
+        "year": 2020,
+        "ret_pct": 30.24908552516983
+      },
+      {
+        "year": 2021,
+        "ret_pct": 27.035412431796303
+      },
+      {
+        "year": 2022,
+        "ret_pct": -19.481640559204983
+      },
+      {
+        "year": 2023,
+        "ret_pct": 24.286797583871554
+      },
+      {
+        "year": 2024,
+        "ret_pct": 23.304790557741264
+      },
+      {
+        "year": 2025,
+        "ret_pct": 16.352716352716335
+      },
+      {
+        "year": 2026,
+        "ret_pct": 8.349953073674342
+      }
+    ]
+  },
+  "QQQ_integrity": {
+    "rows_full": 1678,
+    "first": "2020-04-01",
+    "last": "2026-12-03",
+    "rows_window": 1660,
+    "nyse_sessions_window": 1660,
+    "missing_sessions": [],
+    "non_nyse_rows": [],
+    "dup_dt": 0,
+    "nulls": 0,
+    "zero_or_neg_px": 0,
+    "open_outside_prev_range_pct": 0.06024096385542169
+  },
+  "QQQ": {
+    "label": "QQQ",
+    "start": "2020-04-27",
+    "end": "2026-12-02",
+    "start_px": 215.56,
+    "end_px": 666.26,
+    "n_days": 1659,
+    "years": 6.583333333333333,
+    "total_return_pct": 209.08331786973463,
+    "cagr_pct": 18.697578192544007,
+    "vol_ann_pct": 23.039540726220846,
+    "sharpe_rf0": 0.859337038319211,
+    "sharpe_rf4": 0.6857224664172772,
+    "sortino_rf0": 1.1951503036331217,
+    "max_dd": {
+      "max_dd_pct": -35.61721824797643,
+      "peak": "2021-11-19",
+      "trough": "2022-12-28",
+      "recovery": "2023-12-15",
+      "dd_days_peak_to_trough": 404
+    },
+    "best_day_pct": 12.003076479353947,
+    "worst_day_pct": -6.488908158103923,
+    "hit_rate_pct": 55.455093429776966,
+    "skew": 0.009799079769338291,
+    "excess_kurt": 4.391231194431277,
+    "annual_returns": [
+      {
+        "year": 2020,
+        "ret_pct": 45.5464835776582
+      },
+      {
+        "year": 2021,
+        "ret_pct": 26.808822591955117
+      },
+      {
+        "year": 2022,
+        "ret_pct": -33.07025260776676
+      },
+      {
+        "year": 2023,
+        "ret_pct": 53.792999849782184
+      },
+      {
+        "year": 2024,
+        "ret_pct": 24.836393826919334
+      },
+      {
+        "year": 2025,
+        "ret_pct": 20.163135966199143
+      },
+      {
+        "year": 2026,
+        "ret_pct": 8.456642411811632
+      }
+    ]
+  },
+  "annual_returns_table": [
+    {
+      "year": 2020,
+      "SPY": 30.25,
+      "QQQ": 45.55
+    },
+    {
+      "year": 2021,
+      "SPY": 27.04,
+      "QQQ": 26.81
+    },
+    {
+      "year": 2022,
+      "SPY": -19.48,
+      "QQQ": -33.07
+    },
+    {
+      "year": 2023,
+      "SPY": 24.29,
+      "QQQ": 53.79
+    },
+    {
+      "year": 2024,
+      "SPY": 23.3,
+      "QQQ": 24.84
+    },
+    {
+      "year": 2025,
+      "SPY": 16.35,
+      "QQQ": 20.16
+    },
+    {
+      "year": 2026,
+      "SPY": 8.35,
+      "QQQ": 8.46
+    }
+  ],
+  "summary": [
+    {
+      "sym": "SPY",
+      "total_ret_pct": 157.4,
+      "cagr_pct": 15.44,
+      "vol_pct": 17.16,
+      "max_dd_pct": -25.36,
+      "sharpe_rf0": 0.923,
+      "sharpe_rf4": 0.69
+    },
+    {
+      "sym": "QQQ",
+      "total_ret_pct": 209.08,
+      "cagr_pct": 18.7,
+      "vol_pct": 23.04,
+      "max_dd_pct": -35.62,
+      "sharpe_rf0": 0.859,
+      "sharpe_rf4": 0.686
+    }
+  ],
+  "mnq_vs_bench": {
+    "n_days": 1660,
+    "corr_mnq_qqq_rth": 0.9963957999427572,
+    "corr_mnq_spy_rth": 0.9273286133552263,
+    "beta_mnq_on_qqq": 1.000269855057917,
+    "ann_tracking_error_vs_qqq_pct": 1.9619550771130903
+  },
+  "dividend_note": {
+    "local_spy_qqq_are_price_only": true,
+    "how_verified": "见 05_web_validate.py（对比 Yahoo/StockAnalysis 未复权收盘价；并用网络 adjusted close 估计股息贡献）"
+  },
+  "total_return_sensitivity": [
+    {
+      "sym": "SPY",
+      "div_yield_assumed_pct": 0.0,
+      "tr_cagr_pct": 15.44,
+      "tr_total_pct": 157.4
+    },
+    {
+      "sym": "SPY",
+      "div_yield_assumed_pct": 1.0,
+      "tr_cagr_pct": 16.6,
+      "tr_total_pct": 174.82
+    },
+    {
+      "sym": "SPY",
+      "div_yield_assumed_pct": 1.3,
+      "tr_cagr_pct": 16.94,
+      "tr_total_pct": 180.24
+    },
+    {
+      "sym": "SPY",
+      "div_yield_assumed_pct": 1.6,
+      "tr_cagr_pct": 17.29,
+      "tr_total_pct": 185.75
+    },
+    {
+      "sym": "QQQ",
+      "div_yield_assumed_pct": 0.0,
+      "tr_cagr_pct": 18.7,
+      "tr_total_pct": 209.08
+    },
+    {
+      "sym": "QQQ",
+      "div_yield_assumed_pct": 1.0,
+      "tr_cagr_pct": 19.88,
+      "tr_total_pct": 230.01
+    },
+    {
+      "sym": "QQQ",
+      "div_yield_assumed_pct": 1.3,
+      "tr_cagr_pct": 20.24,
+      "tr_total_pct": 236.51
+    },
+    {
+      "sym": "QQQ",
+      "div_yield_assumed_pct": 1.6,
+      "tr_cagr_pct": 20.6,
+      "tr_total_pct": 243.13
+    }
+  ]
+}

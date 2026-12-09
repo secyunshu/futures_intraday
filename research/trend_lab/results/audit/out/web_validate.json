@@ -1,0 +1,289 @@
+{
+  "SPY_stockanalysis": {
+    "source": "https://stockanalysis.com/api/symbol/s/spy/history?range=5Y",
+    "window": [
+      "2021-12-06",
+      "2026-12-03"
+    ],
+    "n_overlap": 1254,
+    "max_abs_close_diff": 0.0,
+    "n_close_diff_gt_0.02": 0,
+    "max_abs_open_diff": 0.0001999999999497959,
+    "max_abs_daily_ret_diff_pct": 0.0,
+    "mismatch_dates": [],
+    "mismatch_detail": []
+  },
+  "SPY_dividend_from_adj": {
+    "window": [
+      "2021-12-06",
+      "2026-12-03"
+    ],
+    "years": 4.972222222222222,
+    "price_cagr_pct": 10.067395516456745,
+    "total_return_cagr_pct": 11.561684885308509,
+    "implied_div_yield_pct": 1.357613089544163
+  },
+  "QQQ_stockanalysis": {
+    "source": "https://stockanalysis.com/api/symbol/s/qqq/history?range=5Y",
+    "window": [
+      "2021-12-06",
+      "2026-12-03"
+    ],
+    "n_overlap": 1254,
+    "max_abs_close_diff": 0.0,
+    "n_close_diff_gt_0.02": 0,
+    "max_abs_open_diff": 0.0,
+    "max_abs_daily_ret_diff_pct": 0.0,
+    "mismatch_dates": [],
+    "mismatch_detail": []
+  },
+  "QQQ_dividend_from_adj": {
+    "window": [
+      "2021-12-06",
+      "2026-12-03"
+    ],
+    "years": 4.972222222222222,
+    "price_cagr_pct": 11.789489589076773,
+    "total_return_cagr_pct": 12.46350417980835,
+    "implied_div_yield_pct": 0.6029319869060634
+  },
+  "spy_sec_quarterly": {
+    "source": "https://www.sec.gov/Archives/edgar/data/895421/000183988224046395/ms5292_424b2-26931.htm",
+    "rows": [
+      {
+        "date": "2020-06-30",
+        "sec_close": 308.36,
+        "local_close": 308.36,
+        "diff": 0.0
+      },
+      {
+        "date": "2020-09-30",
+        "sec_close": 334.89,
+        "local_close": 334.89,
+        "diff": 0.0
+      },
+      {
+        "date": "2020-12-31",
+        "sec_close": 373.88,
+        "local_close": 373.88,
+        "diff": 0.0
+      },
+      {
+        "date": "2021-03-31",
+        "sec_close": 396.33,
+        "local_close": 396.33,
+        "diff": 0.0
+      },
+      {
+        "date": "2021-06-30",
+        "sec_close": 428.06,
+        "local_close": 428.06,
+        "diff": 0.0
+      },
+      {
+        "date": "2021-09-30",
+        "sec_close": 429.14,
+        "local_close": 429.14,
+        "diff": 0.0
+      },
+      {
+        "date": "2021-12-31",
+        "sec_close": 474.96,
+        "local_close": 474.96,
+        "diff": 0.0
+      },
+      {
+        "date": "2022-03-31",
+        "sec_close": 451.64,
+        "local_close": 451.64,
+        "diff": 0.0
+      },
+      {
+        "date": "2022-06-30",
+        "sec_close": 377.25,
+        "local_close": 377.25,
+        "diff": 0.0
+      },
+      {
+        "date": "2022-09-30",
+        "sec_close": 357.18,
+        "local_close": 357.18,
+        "diff": 0.0
+      },
+      {
+        "date": "2022-12-30",
+        "sec_close": 382.43,
+        "local_close": 382.43,
+        "diff": 0.0
+      },
+      {
+        "date": "2023-03-31",
+        "sec_close": 409.39,
+        "local_close": 409.39,
+        "diff": 0.0
+      },
+      {
+        "date": "2023-06-30",
+        "sec_close": 443.28,
+        "local_close": 443.28,
+        "diff": 0.0
+      },
+      {
+        "date": "2023-09-29",
+        "sec_close": 427.48,
+        "local_close": 427.48,
+        "diff": 0.0
+      },
+      {
+        "date": "2023-12-29",
+        "sec_close": 475.31,
+        "local_close": 475.31,
+        "diff": 0.0
+      },
+      {
+        "date": "2024-03-28",
+        "sec_close": 523.07,
+        "local_close": 523.07,
+        "diff": 0.0
+      },
+      {
+        "date": "2024-06-28",
+        "sec_close": 544.22,
+        "local_close": 544.22,
+        "diff": 0.0
+      },
+      {
+        "date": "2024-09-30",
+        "sec_close": 573.76,
+        "local_close": 573.76,
+        "diff": 0.0
+      }
+    ],
+    "max_abs_diff": 0.0,
+    "n_exact": 18,
+    "n": 18
+  },
+  "qqq_ret_mismatch": [],
+  "SPY_implied_div_by_year": [
+    {
+      "year": 2022,
+      "price_cagr_pct": -20.09,
+      "total_ret_cagr_pct": -18.78,
+      "implied_div_yield_ann_pct": 1.64
+    },
+    {
+      "year": 2023,
+      "price_cagr_pct": 25.15,
+      "total_ret_cagr_pct": 27.09,
+      "implied_div_yield_ann_pct": 1.55
+    },
+    {
+      "year": 2024,
+      "price_cagr_pct": 24.11,
+      "total_ret_cagr_pct": 25.7,
+      "implied_div_yield_ann_pct": 1.29
+    },
+    {
+      "year": 2025,
+      "price_cagr_pct": 16.86,
+      "total_ret_cagr_pct": 18.24,
+      "implied_div_yield_ann_pct": 1.19
+    },
+    {
+      "year": 2026,
+      "price_cagr_pct": 7.16,
+      "total_ret_cagr_pct": 8.07,
+      "implied_div_yield_ann_pct": 0.85
+    }
+  ],
+  "QQQ_implied_div_by_year": [
+    {
+      "year": 2022,
+      "price_cagr_pct": -33.93,
+      "total_ret_cagr_pct": -33.44,
+      "implied_div_yield_ann_pct": 0.74
+    },
+    {
+      "year": 2023,
+      "price_cagr_pct": 55.66,
+      "total_ret_cagr_pct": 56.75,
+      "implied_div_yield_ann_pct": 0.7
+    },
+    {
+      "year": 2024,
+      "price_cagr_pct": 27.11,
+      "total_ret_cagr_pct": 27.86,
+      "implied_div_yield_ann_pct": 0.6
+    },
+    {
+      "year": 2025,
+      "price_cagr_pct": 20.67,
+      "total_ret_cagr_pct": 21.29,
+      "implied_div_yield_ann_pct": 0.51
+    },
+    {
+      "year": 2026,
+      "price_cagr_pct": 7.34,
+      "total_ret_cagr_pct": 7.73,
+      "implied_div_yield_ann_pct": 0.37
+    }
+  ],
+  "spot_check": [
+    {
+      "date": "2021-03-31",
+      "source": "SEC 424B2 季末收盘",
+      "local_close": 396.33,
+      "public_close": 396.33,
+      "diff": 0.0
+    },
+    {
+      "date": "2021-06-30",
+      "source": "SEC 424B2 季末收盘",
+      "local_close": 428.06,
+      "public_close": 428.06,
+      "diff": 0.0
+    },
+    {
+      "date": "2021-09-30",
+      "source": "SEC 424B2 季末收盘",
+      "local_close": 429.14,
+      "public_close": 429.14,
+      "diff": 0.0
+    },
+    {
+      "date": "2021-12-31",
+      "source": "SEC 424B2 季末收盘",
+      "local_close": 474.96,
+      "public_close": 474.96,
+      "diff": 0.0
+    },
+    {
+      "date": "2024-01-02",
+      "source": "StockAnalysis 日线",
+      "local_close": 472.65,
+      "public_close": 472.65,
+      "diff": 0.0
+    },
+    {
+      "date": "2024-06-28",
+      "source": "StockAnalysis 日线",
+      "local_close": 544.22,
+      "public_close": 544.22,
+      "diff": 0.0
+    },
+    {
+      "date": "2024-09-30",
+      "source": "StockAnalysis 日线",
+      "local_close": 573.76,
+      "public_close": 573.76,
+      "diff": 0.0
+    },
+    {
+      "date": "2024-12-31",
+      "source": "StockAnalysis 日线",
+      "local_close": 586.08,
+      "public_close": 586.08,
+      "diff": 0.0
+    }
+  ]
+}

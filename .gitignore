@@ -21,6 +21,12 @@ __pycache__/
 /research/trend_lab/results/*
 !/research/trend_lab/results/*.csv
 !/research/trend_lab/results/*.json
+!/research/trend_lab/results/audit/
+/research/trend_lab/results/audit/*
+!/research/trend_lab/results/audit/out/
+/research/trend_lab/results/audit/out/*
+!/research/trend_lab/results/audit/out/*.csv
+!/research/trend_lab/results/audit/out/*.json
 /research/trend_lab/figs/
 /mnq-v11/bin/
 /mnq-v11/runtime/

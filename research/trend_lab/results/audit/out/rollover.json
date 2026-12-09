@@ -1,0 +1,533 @@
+{
+  "boundary_step_pct": {
+    "count": 1709,
+    "mean": 0.012186463736737874,
+    "std": 0.21473476529302993,
+    "min": -2.0587604546429383,
+    "0.1%": -1.3445976950390424,
+    "1%": -0.6137733126144869,
+    "50%": 0.004373353159192739,
+    "99%": 1.0361615207477746,
+    "99.9%": 1.4369968025244904,
+    "max": 1.8319251819969073
+  },
+  "rolls": [
+    {
+      "expiry": "2022-09-16",
+      "roll_session": "2022-09-12",
+      "boundary_et": "2022-09-11 18:00 ET",
+      "sessions_before_expiry": 4,
+      "prev_close": 12854.5,
+      "new_open": 12700.0,
+      "jump_pct": 0.8636950263079424,
+      "spy_gap_pct": 0.5361534677815971,
+      "qqq_gap_pct": 0.4591487837441788,
+      "rth_gap_pct": 1.098071920732302,
+      "close2close_pct": 1.864538035384533,
+      "roll_year": 2022
+    },
+    {
+      "expiry": "2022-12-16",
+      "roll_session": "2022-12-12",
+      "boundary_et": "2022-12-11 18:00 ET",
+      "sessions_before_expiry": 4,
+      "prev_close": 11814.5,
+      "new_open": 11666.75,
+      "jump_pct": 0.9845927464727788,
+      "spy_gap_pct": 0.21104556550042286,
+      "qqq_gap_pct": 0.06382073464756832,
+      "rth_gap_pct": 1.0630482693055665,
+      "close2close_pct": 2.26870057473747,
+      "roll_year": 2022
+    },
+    {
+      "expiry": "2023-03-17",
+      "roll_session": "2023-03-13",
+      "boundary_et": "2023-03-12 18:00 ET",
+      "sessions_before_expiry": 4,
+      "prev_close": 12074.25,
+      "new_open": 12008.75,
+      "jump_pct": 1.0391030899644438,
+      "spy_gap_pct": -1.0624238812158349,
+      "qqq_gap_pct": -0.63073990642869,
+      "rth_gap_pct": 0.39059201080988704,
+      "close2close_pct": 1.7988345578920706,
+      "roll_year": 2023
+    },
+    {
+      "expiry": "2023-06-16",
+      "roll_session": "2023-06-12",
+      "boundary_et": "2023-06-11 18:00 ET",
+      "sessions_before_expiry": 4,
+      "prev_close": 15010.25,
+      "new_open": 14738.25,
+      "jump_pct": 1.2016548503939628,
+      "spy_gap_pct": 0.23726448011165413,
+      "qqq_gap_pct": 0.4767277856135399,
+      "rth_gap_pct": 1.7020180334907709,
+      "close2close_pct": 2.9677973379132583,
+      "roll_year": 2023
+    },
+    {
+      "expiry": "2023-09-15",
+      "roll_session": "2023-09-11",
+      "boundary_et": "2023-09-10 18:00 ET",
+      "sessions_before_expiry": 4,
+      "prev_close": 15670.75,
+      "new_open": 15503.25,
+      "jump_pct": 1.2308395501069214,
+      "spy_gap_pct": 0.6105225354641863,
+      "qqq_gap_pct": 0.8266680981265928,
+      "rth_gap_pct": 2.116704805491998,
+      "close2close_pct": 2.47956848643347,
+      "roll_year": 2023
+    },
+    {
+      "expiry": "2023-12-15",
+      "roll_session": "2023-12-11",
+      "boundary_et": "2023-12-10 18:00 ET",
+      "sessions_before_expiry": 4,
+      "prev_close": 16457.25,
+      "new_open": 16308.0,
+      "jump_pct": 1.3391331365542936,
+      "spy_gap_pct": -0.11082138200781966,
+      "qqq_gap_pct": -0.10964632684805631,
+      "rth_gap_pct": 1.187980433263447,
+      "close2close_pct": 2.164764345057857,
+      "roll_year": 2023
+    },
+    {
+      "expiry": "2024-03-15",
+      "roll_session": "2024-03-11",
+      "boundary_et": "2024-03-10 18:00 ET",
+      "sessions_before_expiry": 4,
+      "prev_close": 18245.0,
+      "new_open": 18300.25,
+      "jump_pct": 1.3569460406253064,
+      "spy_gap_pct": -0.24232001876025588,
+      "qqq_gap_pct": -0.343947883923279,
+      "rth_gap_pct": 1.0241130820399125,
+      "close2close_pct": 0.9714523281596499,
+      "roll_year": 2024
+    },
+    {
+      "expiry": "2024-06-21",
+      "roll_session": "2024-06-14",
+      "boundary_et": "2024-06-13 18:00 ET",
+      "sessions_before_expiry": 5,
+      "prev_close": 19956.75,
+      "new_open": 19877.75,
+      "jump_pct": 1.3744214807542843,
+      "spy_gap_pct": -0.28942759701355847,
+      "qqq_gap_pct": -0.04195334787716609,
+      "rth_gap_pct": 1.2568264175981225,
+      "close2close_pct": 1.8131475526973917,
+      "roll_year": 2024
+    },
+    {
+      "expiry": "2024-09-20",
+      "roll_session": "2024-09-16",
+      "boundary_et": "2024-09-15 18:00 ET",
+      "sessions_before_expiry": 4,
+      "prev_close": 19650.0,
+      "new_open": 19734.25,
+      "jump_pct": 1.1805270713699745,
+      "spy_gap_pct": -0.04804184978914883,
+      "qqq_gap_pct": -0.45230782176967077,
+      "rth_gap_pct": 0.7361507636763909,
+      "close2close_pct": 0.7335902392810123,
+      "roll_year": 2024
+    },
+    {
+      "expiry": "2024-12-20",
+      "roll_session": "2024-12-16",
+      "boundary_et": "2024-12-15 18:00 ET",
+      "sessions_before_expiry": 4,
+      "prev_close": 22407.0,
+      "new_open": 22053.0,
+      "jump_pct": 1.3441786723650706,
+      "spy_gap_pct": 0.29625461346221016,
+      "qqq_gap_pct": 0.48065142404767336,
+      "rth_gap_pct": 1.821309783232028,
+      "close2close_pct": 2.8065145085445664,
+      "roll_year": 2024
+    },
+    {
+      "expiry": "2025-03-21",
+      "roll_session": "2025-03-17",
+      "boundary_et": "2025-03-16 18:00 ET",
+      "sessions_before_expiry": 4,
+      "prev_close": 20037.75,
+      "new_open": 19894.75,
+      "jump_pct": 1.1593171215376286,
+      "spy_gap_pct": -0.0035535971286915213,
+      "qqq_gap_pct": -0.010424050369017834,
+      "rth_gap_pct": 1.0454199441765955,
+      "close2close_pct": 1.6937325551890314,
+      "roll_year": 2025
+    },
+    {
+      "expiry": "2025-06-20",
+      "roll_session": "2025-06-16",
+      "boundary_et": "2025-06-15 18:00 ET",
+      "sessions_before_expiry": 4,
+      "prev_close": 22163.25,
+      "new_open": 21784.0,
+      "jump_pct": 0.6003509744158197,
+      "spy_gap_pct": 0.5695142378559392,
+      "qqq_gap_pct": 0.6717777440412798,
+      "rth_gap_pct": 1.6730169726359545,
+      "close2close_pct": 2.4188892737559087,
+      "roll_year": 2025
+    },
+    {
+      "expiry": "2025-09-19",
+      "roll_session": "2025-09-15",
+      "boundary_et": "2025-09-14 18:00 ET",
+      "sessions_before_expiry": 4,
+      "prev_close": 24538.0,
+      "new_open": 24351.75,
+      "jump_pct": 0.983847892346934,
+      "spy_gap_pct": 0.33920992987632737,
+      "qqq_gap_pct": 0.30341253877885777,
+      "rth_gap_pct": 1.2816657506973472,
+      "close2close_pct": 1.8405798604270052,
+      "roll_year": 2025
+    },
+    {
+      "expiry": "2025-12-19",
+      "roll_session": "2025-12-15",
+      "boundary_et": "2025-12-14 18:00 ET",
+      "sessions_before_expiry": 4,
+      "prev_close": 25348.25,
+      "new_open": 25474.75,
+      "jump_pct": 1.0782446534142842,
+      "spy_gap_pct": 0.5837831494954315,
+      "qqq_gap_pct": 0.7740947165998602,
+      "rth_gap_pct": 1.8117810392701328,
+      "close2close_pct": 0.4958349861166278,
+      "roll_year": 2025
+    },
+    {
+      "expiry": "2026-03-20",
+      "roll_session": "2026-03-16",
+      "boundary_et": "2026-03-15 18:00 ET",
+      "sessions_before_expiry": 4,
+      "prev_close": 24873.25,
+      "new_open": 24493.5,
+      "jump_pct": 0.6502912441828101,
+      "spy_gap_pct": 0.9195367588216596,
+      "qqq_gap_pct": 1.064474836623308,
+      "rth_gap_pct": 1.9305256686135808,
+      "close2close_pct": 1.997130853571072,
+      "roll_year": 2026
+    },
+    {
+      "expiry": "2026-06-19",
+      "roll_session": "2026-06-12",
+      "boundary_et": "2026-06-11 18:00 ET",
+      "sessions_before_expiry": 5,
+      "prev_close": 29970.25,
+      "new_open": 29740.25,
+      "jump_pct": 1.046471132855964,
+      "spy_gap_pct": 0.39985903274777357,
+      "qqq_gap_pct": 0.06832887103971341,
+      "rth_gap_pct": 1.1185796245374524,
+      "close2close_pct": 1.6490138167498447,
+      "roll_year": 2026
+    }
+  ],
+  "per_year": [
+    {
+      "roll_year": 2022,
+      "n": 2,
+      "sum_pct": 1.8482877727807212,
+      "mean_pct": 0.9241438863903606
+    },
+    {
+      "roll_year": 2023,
+      "n": 4,
+      "sum_pct": 4.8107306270196215,
+      "mean_pct": 1.2026826567549054
+    },
+    {
+      "roll_year": 2024,
+      "n": 4,
+      "sum_pct": 5.256073265114636,
+      "mean_pct": 1.314018316278659
+    },
+    {
+      "roll_year": 2025,
+      "n": 4,
+      "sum_pct": 3.8217606417146666,
+      "mean_pct": 0.9554401604286666
+    },
+    {
+      "roll_year": 2026,
+      "n": 2,
+      "sum_pct": 1.696762377038774,
+      "mean_pct": 0.848381188519387
+    }
+  ],
+  "low_rate_era": {
+    "n_quarters": 10,
+    "mean_abs_jump_pct": 0.11298698596047707,
+    "max_abs_jump_pct": 0.3291628037526362,
+    "years": [
+      2020,
+      2021,
+      2022,
+      2026
+    ]
+  },
+  "intraday_check": {
+    "roll_days_n": 16,
+    "roll_days_max_abs_rth_bar_ret_pct": 1.3999155405405306,
+    "other_days_max_abs_rth_bar_ret_pct": 4.543129901125131,
+    "roll_days_p999_abs_pct": 1.128068203618779,
+    "other_days_p999_abs_pct": 1.2869659493437746
+  },
+  "gap_contamination": {
+    "roll_n": 16,
+    "roll_gap_mean_pct": 1.328612782473218,
+    "roll_gap_median_pct": 1.2224034254307847,
+    "other_gap_mean_pct": 0.04413015284835305,
+    "other_gap_median_pct": 0.06756505822996806,
+    "roll_gap_positive_rate": 1.0,
+    "other_gap_positive_rate": 0.5522565320665083,
+    "roll_gap_gt_0.5pct": 15,
+    "roll_c2c_mean_pct": 1.872755581994423,
+    "other_c2c_mean_pct": 0.05943799372529057,
+    "roll_c2c_positive_rate": 1.0
+  },
+  "pdh_pdl_contamination": {
+    "roll_open_above_prev_high_rate": 0.8125,
+    "other_open_above_prev_high_rate": 0.24215512137359385,
+    "roll_open_below_prev_low_rate": 0.0,
+    "other_open_below_prev_low_rate": 0.16281823564239195,
+    "roll_n": 16
+  },
+  "top_boundary_steps": [
+    {
+      "session": "2025-04-07",
+      "bstep": -2.059,
+      "spy_gap": -3.184,
+      "qqq_gap": -3.315,
+      "rth_gap": -3.466
+    },
+    {
+      "session": "2025-04-14",
+      "bstep": 1.832,
+      "spy_gap": 1.893,
+      "qqq_gap": 2.214,
+      "rth_gap": 2.254
+    },
+    {
+      "session": "2026-05-25",
+      "bstep": 1.501,
+      "spy_gap": NaN,
+      "qqq_gap": NaN,
+      "rth_gap": 1.312
+    },
+    {
+      "session": "2025-04-23",
+      "bstep": 1.411,
+      "spy_gap": 2.5,
+      "qqq_gap": 3.08,
+      "rth_gap": 3.097
+    },
+    {
+      "session": "2024-06-14",
+      "bstep": 1.374,
+      "spy_gap": -0.289,
+      "qqq_gap": -0.042,
+      "rth_gap": 1.257
+    },
+    {
+      "session": "2024-03-11",
+      "bstep": 1.357,
+      "spy_gap": -0.242,
+      "qqq_gap": -0.344,
+      "rth_gap": 1.024
+    },
+    {
+      "session": "2025-02-03",
+      "bstep": -1.349,
+      "spy_gap": -1.52,
+      "qqq_gap": -1.689,
+      "rth_gap": -1.691
+    },
+    {
+      "session": "2024-12-16",
+      "bstep": 1.344,
+      "spy_gap": 0.296,
+      "qqq_gap": 0.481,
+      "rth_gap": 1.821
+    },
+    {
+      "session": "2020-05-26",
+      "bstep": -1.343,
+      "spy_gap": 2.197,
+      "qqq_gap": 1.646,
+      "rth_gap": 0.275
+    },
+    {
+      "session": "2023-12-11",
+      "bstep": 1.339,
+      "spy_gap": -0.111,
+      "qqq_gap": -0.11,
+      "rth_gap": 1.188
+    },
+    {
+      "session": "2022-02-28",
+      "bstep": -1.312,
+      "spy_gap": -1.307,
+      "qqq_gap": -0.943,
+      "rth_gap": -0.982
+    },
+    {
+      "session": "2026-04-13",
+      "bstep": -1.298,
+      "spy_gap": -0.302,
+      "qqq_gap": -0.26,
+      "rth_gap": -0.272
+    },
+    {
+      "session": "2026-03-23",
+      "bstep": -1.251,
+      "spy_gap": 1.465,
+      "qqq_gap": 1.453,
+      "rth_gap": 1.571
+    },
+    {
+      "session": "2023-09-11",
+      "bstep": 1.231,
+      "spy_gap": 0.611,
+      "qqq_gap": 0.827,
+      "rth_gap": 2.117
+    },
+    {
+      "session": "2025-10-13",
+      "bstep": 1.214,
+      "spy_gap": 1.168,
+      "qqq_gap": 1.727,
+      "rth_gap": 1.729
+    },
+    {
+      "session": "2026-07-03",
+      "bstep": 1.212,
+      "spy_gap": NaN,
+      "qqq_gap": NaN,
+      "rth_gap": 1.295
+    },
+    {
+      "session": "2023-06-12",
+      "bstep": 1.202,
+      "spy_gap": 0.237,
+      "qqq_gap": 0.477,
+      "rth_gap": 1.702
+    },
+    {
+      "session": "2024-09-16",
+      "bstep": 1.181,
+      "spy_gap": -0.048,
+      "qqq_gap": -0.452,
+      "rth_gap": 0.736
+    },
+    {
+      "session": "2025-03-17",
+      "bstep": 1.159,
+      "spy_gap": -0.004,
+      "qqq_gap": -0.01,
+      "rth_gap": 1.045
+    },
+    {
+      "session": "2025-05-12",
+      "bstep": 1.128,
+      "spy_gap": 3.035,
+      "qqq_gap": 3.898,
+      "rth_gap": 3.885
+    },
+    {
+      "session": "2026-01-19",
+      "bstep": -1.111,
+      "spy_gap": NaN,
+      "qqq_gap": NaN,
+      "rth_gap": -1.525
+    },
+    {
+      "session": "2025-12-15",
+      "bstep": 1.078,
+      "spy_gap": 0.584,
+      "qqq_gap": 0.774,
+      "rth_gap": 1.812
+    },
+    {
+      "session": "2026-11-23",
+      "bstep": 1.077,
+      "spy_gap": 5.004,
+      "qqq_gap": 7.812,
+      "rth_gap": 6.911
+    },
+    {
+      "session": "2026-03-02",
+      "bstep": -1.073,
+      "spy_gap": -1.063,
+      "qqq_gap": -1.388,
+      "rth_gap": -1.415
+    },
+    {
+      "session": "2020-06-15",
+      "bstep": -1.058,
+      "spy_gap": -2.035,
+      "qqq_gap": -1.458,
+      "rth_gap": -1.421
+    }
+  ],
+  "undetected_quarters": [
+    "2020-06-16",
+    "2020-09-14",
+    "2020-12-14",
+    "2021-03-12",
+    "2021-06-10",
+    "2021-09-15",
+    "2021-12-13",
+    "2022-03-14",
+    "2022-06-14",
+    "2026-09-14"
+  ],
+  "event_ratio_mnq_qqq": {
+    "n_rolls": 16,
+    "path_pct": {
+      "t-10": -0.8946529906852935,
+      "t-5": -0.9985244647537022,
+      "t-1": -1.0923657929789083,
+      "t+0": 0.0,
+      "t+1": -0.00834193111648937,
+      "t+5": 0.03555965273374165,
+      "t+10": -0.07255871372827058,
+      "t+20": -0.2719827302271445,
+      "t+35": -0.5536430774593037,
+      "t+50": -0.821088676179988,
+      "t+60": -0.9629007156252624
+    },
+    "jump_t-1_to_t0_pct": 1.0923657929789083,
+    "decay_t0_to_t60_pct": -0.9629007156252624
+  },
+  "buyhold_long_horizon": {
+    "mnq_rth_bh_total_pct": 209.47086214195005,
+    "qqq_price_total_pct": 209.08331786973463,
+    "note": "买入持有对比：MNQ 首日 RTH open -> 末日 RTH close；QQQ 首日 close -> 末日 close"
+  },
+  "rth_c2c_vol_roll_impact": {
+    "n": 1704,
+    "mean_pct": 0.07687556218826387,
+    "std_pct": 1.43761386034024,
+    "ann_vol_pct": 22.821412534798906,
+    "mean_excl_rolls_pct": 0.0598530027588216,
+    "std_excl_rolls_pct": 1.4322192415801707,
+    "ann_vol_excl_rolls_pct": 22.73577561685602,
+    "roll_days": 16,
+    "roll_day_fraction_pct": 0.9389671361502347
+  }
+}
