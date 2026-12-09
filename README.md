@@ -33,14 +33,16 @@ mnq-v11/    Go 模拟盘程序（当前标准实现）+ 设计/复核/风控文�
 ```bash
 cd mnq-v11
 go build -trimpath -o bin/mnq-v11 .
-go test -race ./...                                  # 42 项测试
+go test -race ./...                                  # 45 项测试
 ./bin/mnq-v11 status --dir runtime                   # 状态 + §9 指标
 ./bin/mnq-v11 run --paper --dir runtime \
-    --contract US.MNQ2612 --entry-until 2026-12-10 --contracts 1 \
+    --contract US.MNQ2612 --entry-until 2026-12-10 --contracts 3 \
     --roll-to US.MNQ2703 --roll-on 2026-12-14
 ```
 
-运行状态与监控输出（均不入库，在 `mnq-v11/runtime/`）：
+运行部署口径：**$50k / 3 手 ≈ 3.29×**；前向观察 2 周，观察指标与判定见 [FORWARD_PROTOCOL.md](mnq-v11/FORWARD_PROTOCOL.md)。
+
+状态与监控输出（均不入库，在 `mnq-v11/runtime/`）：
 
 ```
 state.json     持仓 / 挂单 / 最后处理 K 线（重启恢复用）
