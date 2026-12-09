@@ -114,7 +114,7 @@ def main() -> None:
     print(f"Var(SR)={v:.3e}（由 N=200、SR0=0.0600 反解）\n")
     print(f"{'试验数 N':>8}{'SR0':>9}{'DSR':>9}{'Bonferroni p':>14}")
     tstat = sr / (1 / np.sqrt(T))
-    for n in (200, 500, 1000, 2100):
+    for n in (200, 500, 1000, 1700):
         s0 = sr0(n, v)
         denom = np.sqrt(max(1e-12, 1 - skew * sr + (kurt - 1) / 4 * sr ** 2))
         dsr = norm.cdf((sr - s0) * np.sqrt(T - 1) / denom)
