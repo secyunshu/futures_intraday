@@ -18,11 +18,15 @@ import (
 // Section 9 of RULES_COMBO.md defines forward-observation elimination
 // thresholds. Everything here is read-only: it never blocks or alters an order.
 const (
-	slipMedianStop       = 1.0 // points per side -> stop
-	sharpeStop           = 0.0 // rolling 6-month Sharpe -> stop
-	tradesLowReview      = 80  // entries per year -> review
-	tradesHighReview     = 140 // entries per year -> review
-	maxLossLeverageLimit = 3.0 // percent of equity at 2.5x notional -> de-lever
+	slipMedianStop   = 1.0 // points per side -> stop
+	sharpeStop       = 0.0 // rolling 6-month Sharpe -> stop
+	tradesLowReview  = 80  // entries per year -> review
+	tradesHighReview = 140 // entries per year -> review
+	// 单笔亏损上限（占权益 %）。3.0% 是按 1–2.5× 名义标定的；当前部署为 $50k/3 手，
+	// 按今天价格约 3.29×，恒定 3.29× 口径下历史最差单笔 5.69%，因此阈值上调到 6.5%
+	// （留约 14% 余量，触发时说明出现了超出历史记录的单笔亏损，而非正常止损）。
+	// 用户于 2026-12-09 明确决定不降杠杆，此阈值随之重标定；降杠杆需同步改回。
+	maxLossLeverageLimit = 6.5
 	rollingWindow        = 126 // trading days, roughly 6 months
 	slipWindow           = 100 // most recent fills used for the median
 )

@@ -3,6 +3,7 @@ package main
 import (
 	"math"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -334,5 +335,21 @@ func TestOvernightIgnoresHalfDays(t *testing.T) {
 	// 只有 d0→d1 与 d1→d2 之间被半天污染，应当没有可用的相邻完整日对
 	if n != 0 {
 		t.Fatalf("half day must be excluded, got %d overnight rows", n)
+	}
+}
+
+// 阈值必须与部署杠杆匹配：3% 是按 1–2.5× 标定的，在 3.29× 下历史最差单笔就有 5.69%，
+// 沿用 3% 会让告警从第一天起就一直亮着、等于失效。
+func TestMaxLossThresholdMatchesLeverage(t *testing.T) {
+	if maxLossLeverageLimit < 5.69 {
+		t.Fatalf("threshold %.2f%% is below the historical worst trade at 3.29x (5.69%%), it would always fire", maxLossLeverageLimit)
+	}
+	w := newWatcher(t.TempDir())
+	w.fills = append(w.fills, Fill{At: time.Now(), Side: -1, Qty: 3, Price: 3000, Ref: 2900})
+	st := w.Snapshot(time.Now())
+	for _, a := range st.Alerts {
+		if strings.Contains(a, "single loss") {
+			t.Fatalf("a 5.7%%-scale loss should not alert at the current leverage: %s", a)
+		}
 	}
 }
