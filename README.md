@@ -1,8 +1,11 @@
 # futures_intraday — 期货日内趋势跟踪研究
 
-MNQ（微型纳斯达克100）15 分钟趋势跟踪的**数据 / 回测 / 实盘监控**一体化项目。
+MNQ（微型纳斯达克100）15 分钟趋势跟踪的**数据 / 回测 / 模拟盘**一体化项目。
 
-当前 v1.1 的运行说明、规则及保存状态见 [Go 模拟盘](mnq-v11/README.md)、[v1.1 规则](docs/trend_lab/RULES_COMBO.md) 和 [项目快照](mnq-v11/SNAPSHOT.md)。下面的 Python 监控说明属于本地历史版本。
+> **准备复核？先读 [复核指南](REVIEW_GUIDE.md)** —— 它给出阅读顺序、结论与证据对照、以及"当前判定是 WEAK_EVIDENCE / PAPER_ONLY"的原因。
+
+**当前标准是 v1.1**：规则见 [RULES_COMBO.md](docs/trend_lab/RULES_COMBO.md)，运行见 [Go 模拟盘](mnq-v11/README.md)，部署状态见 [SNAPSHOT.md](mnq-v11/SNAPSHOT.md)。
+`docs/playbook.md`（v3.1）与 `live/`（Python 监控）都是**历史版本**，已被 v1.1 + Go 程序取代，`live/` 不在本仓库内。
 
 ## 数据源
 富途桌面端 OpenAPIHost（走 App 行情权限，不依赖截图）：
@@ -14,10 +17,10 @@ python data/futu_app.py test        # 冒烟测试
 
 ## 目录
 ```
-data/       数据抓取与清洗
-research/   Backtrader 回测（策略口径以 docs/playbook.md 为准）
-live/       实时监控（API 版，替代早期截图+OCR 方案）
-docs/       playbook（规则）、hypotheses（未决假设）
+data/       行情抓取脚本与 CSV（口径见 data/DATA.md）
+research/   Python 研究脚本 + Backtrader 回测（研究引擎在 research/trend_lab/）
+docs/       研究文档（现行规则 RULES_COMBO.md；playbook.md 为已归档的 v3.1）
+mnq-v11/    Go 模拟盘程序（当前标准实现）+ 设计/复核/风控文档
 ```
 
 ## 约定
@@ -25,23 +28,30 @@ docs/       playbook（规则）、hypotheses（未决假设）
 - 回测一律用 Backtrader 原生 broker / 订单 / 分析器（见项目根 AGENTS.md）
 - 自写向量化代码只用于数据门禁与参数预筛，**不得作为最终收益结论**
 
-## 运行
+## 运行（Go 模拟盘，当前标准）
 
 ```bash
-# 单轮（定时任务实际调用的就是这个）
-source /Users/yunshu/project/venv/bin/activate
-python live/monitor.py
-
-# 只读不交易
-python live/monitor.py --status
+cd mnq-v11
+go build -trimpath -o bin/mnq-v11 .
+go test -race ./...                                  # 42 项测试
+./bin/mnq-v11 status --dir runtime                   # 状态 + §9 指标
+./bin/mnq-v11 run --paper --dir runtime \
+    --contract US.MNQ2612 --entry-until 2026-12-10 --contracts 1 \
+    --roll-to US.MNQ2703 --roll-on 2026-12-14
 ```
 
-状态与流水：
+运行状态与监控输出（均不入库，在 `mnq-v11/runtime/`）：
+
 ```
-live/state.json      持仓 + 日内风控计数
-live/trades.csv      成交记录（ts/event/side/entry/exit/risk/R/usd/reason/day_R）
-live/heartbeat.json  最近一轮判定（含价格、指标、verdict）
+state.json     持仓 / 挂单 / 最后处理 K 线（重启恢复用）
+health.json    心跳 + §9 监控快照
+watch.json     滑点 / 滚动 6 月 Sharpe / 年笔数 / 单笔亏损 / SPY 对比
+equity.csv     每分钟净值采样
+fills.jsonl    成交与滑点记录（有成交后生成）
+service.ndjson 事件流
 ```
+
+研究侧重跑方式见 `data/DATA.md`。
 
 ## 依赖
 

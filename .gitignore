@@ -9,15 +9,17 @@ __pycache__/
 
 /data/*
 !/data/*.py
+!/data/*.csv
 /live/
 /tests/
 /HANDOVER.md
 /STATUS.md
 /docs/daily/
-/docs/playbook.md
 /research/*.json
 /research/*.csv
-/research/trend_lab/results/
+/research/trend_lab/results/*
+!/research/trend_lab/results/*.csv
+!/research/trend_lab/results/*.json
 /research/trend_lab/figs/
 /mnq-v11/bin/
 /mnq-v11/runtime/

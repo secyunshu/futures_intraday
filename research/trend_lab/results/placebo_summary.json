@@ -1,0 +1,10 @@
+{
+  "actual_net": 7018.5,
+  "actual_sharpe": 1.0528475172887108,
+  "placebo_net_mean": 2653.31875,
+  "placebo_net_p95": 6716.624999999999,
+  "placebo_sharpe_mean": 0.4245590353551025,
+  "actual_net_pct": 95.0,
+  "actual_sharpe_pct": 93.75,
+  "n_iter": 80
+}
