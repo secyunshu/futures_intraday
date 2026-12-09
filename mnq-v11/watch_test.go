@@ -231,3 +231,76 @@ func TestShortFixFillsAreExcludedFromTradeStats(t *testing.T) {
 		t.Fatalf("entries = %d, want 1", got)
 	}
 }
+
+// 隔夜漂移是 v1.1 的收益来源，转负必须报出来，且比其它指标优先。
+func TestOvernightDriftTurnsStatusToStop(t *testing.T) {
+	w := newWatcher(t.TempDir())
+	base := time.Date(2026, 1, 5, 16, 0, 0, 0, eastern)
+	for i := 0; i < 25; i++ {
+		w.overnight = append(w.overnight, overnightDay{
+			Day:       base.AddDate(0, 0, i).Format("2006-01-02"),
+			Overnight: -12, Intraday: +20,
+		})
+	}
+	st := w.Snapshot(base.AddDate(0, 0, 30))
+	if st.Status != "stop" {
+		t.Fatalf("negative overnight drift must stop the run, got %s", st.Status)
+	}
+	if st.Overnight20Mean >= 0 || len(st.Alerts) == 0 {
+		t.Fatalf("expected negative mean and alerts, got %+v", st)
+	}
+}
+
+func TestOvernightStatsFromBars(t *testing.T) {
+	w := newWatcher(t.TempDir())
+	day1 := time.Date(2026, 3, 2, 0, 0, 0, 0, eastern)
+	day2 := day1.AddDate(0, 0, 1)
+	var bars []Bar
+	// 第一天：09:45 开盘 100，16:00 收盘 110
+	bars = append(bars,
+		Bar{End: day1.Add(9*time.Hour + 45*time.Minute), Open: 100, High: 101, Low: 99, Close: 100, Volume: 1},
+		Bar{End: day1.Add(16 * time.Hour), Open: 105, High: 111, Low: 104, Close: 110, Volume: 1},
+	)
+	// 第二天：09:45 开盘 112（隔夜 +2），16:00 收盘 118（日内 +6）
+	bars = append(bars,
+		Bar{End: day2.Add(9*time.Hour + 45*time.Minute), Open: 112, High: 113, Low: 111, Close: 112, Volume: 1},
+		Bar{End: day2.Add(16 * time.Hour), Open: 116, High: 119, Low: 115, Close: 118, Volume: 1},
+	)
+	w.ObserveBars(bars)
+	mean, share, n, streak := w.overnightStats()
+	if n != 1 {
+		t.Fatalf("expected 1 overnight row, got %d", n)
+	}
+	if mean != 2 || streak != 0 {
+		t.Fatalf("overnight mean = %v streak = %d, want 2 / 0", mean, streak)
+	}
+	if share < 24 || share > 26 { // 2 / (2+6) = 25%
+		t.Fatalf("overnight share = %v, want ~25", share)
+	}
+}
+
+// 单次拉取的 bar 只有约 10 个交易日；必须先与历史合并，否则 20 日窗口永远填不满、
+// 漂移告警永远不会触发。
+func TestOvernightSeriesMergesWithHistory(t *testing.T) {
+	w := newWatcher(t.TempDir())
+	base := time.Date(2026, 2, 2, 16, 0, 0, 0, eastern)
+	for i := 0; i < 15; i++ {
+		w.overnight = append(w.overnight, overnightDay{
+			Day: base.AddDate(0, 0, i).Format("2006-01-02"), Overnight: -1, Intraday: 1,
+		})
+	}
+	// 再观察一批只含最近几天的 bar（日期取零点，否则时间分量会溢出到次日）
+	d := time.Date(2026, 2, 17, 0, 0, 0, 0, eastern)
+	var bars []Bar
+	for k := 0; k < 3; k++ {
+		dd := d.AddDate(0, 0, k)
+		bars = append(bars,
+			Bar{End: dd.Add(9*time.Hour + 45*time.Minute), Open: 100, High: 101, Low: 99, Close: 100, Volume: 1},
+			Bar{End: dd.Add(16 * time.Hour), Open: 100, High: 101, Low: 99, Close: 100, Volume: 1})
+	}
+	w.ObserveBars(bars)
+	_, _, n, _ := w.overnightStats()
+	if n < 17 {
+		t.Fatalf("history must be merged, got %d days", n)
+	}
+}
