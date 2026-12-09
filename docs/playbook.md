@@ -67,7 +67,7 @@
 
 证据：
 - `futuapp-cli --help` 全量命令无 place/modify/cancel
-- 直连 App 通道 `place_order(acc_id=13679095)` → `Nonexisting acc_id`
+- 直连 App 通道 `place_order(acc_id=<paper-id>)` → `Nonexisting acc_id`
 - App `get-acc-list` 只返回 2 个 REAL 账户；OpenD 返回 4 个 FUTURES 模拟账户
 
 OpenD 端口原本也是 11111，被 App 占用后改为 11112（`~/.com.futunn.FutuOpenD/UI/OpenD.xml`，原文件备份 `.bak`）。
@@ -76,7 +76,7 @@ OpenD 端口原本也是 11111，被 App 占用后改为 11112（`~/.com.futunn.
 
 ```
 live/monitor.py   每分钟一轮：取 15 分 K → 算指标 → v3.1 判定 → 下单/管理持仓
-live/exec.py      执行层：硬编码 acc_id=13679095 + SIMULATE，仅限价单
+live/exec.py      执行层：硬编码 acc_id=<paper-id> + SIMULATE，仅限价单
 live/state.json   持仓与日内风控状态
 live/trades.csv   每笔开平仓流水（含 R、美元、原因、日内累计）
 live/heartbeat.json 心跳（最近一轮的判定结果）

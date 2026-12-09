@@ -15,7 +15,7 @@ and cannot open new positions.
 - 触发条件：近价限价单（GTC 与 DAY 均触发），远价单先被价格距离校验拦截。
 - 参考：https://www.futuhk.com/support/topic2_2380
 - 影响：**当前位置用真实账户开新仓不可行**，与 GTC、策略、程序无关。
-- 账户：`281756476471301405`（FUTUSECURITIES 期货，真实），资金 0，无持仓。
+- 账户：真实期货账户（FUTUSECURITIES，账户 ID 已脱敏），资金 0，无持仓。
 
 ## 2. GTC 止损：各通道支持情况
 
@@ -50,7 +50,7 @@ short_required_im: 5225.74
 ## 4. REST 支持美期（与官方能力表不符）
 
 - 官方 Trading Capabilities 表标注 `US Futures = —`；
-- 实测：`acctradinginfo` 对 `US.MNQ2612` 返回 200 与保证金；REST 模拟交易可对账户 `21536878`（market_id=11）成交。
+- 实测：`acctradinginfo` 对 `US.MNQ2612` 返回 200 与保证金；REST 模拟交易可对模拟期货账户（market_id=11）成交。
 - 结论：能力表与实测矛盾，以实测为准。
 
 ## 5. 执行成本实测（各一次，非统计分布）
