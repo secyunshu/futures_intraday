@@ -10,6 +10,7 @@ __pycache__/
 /data/*
 !/data/*.py
 !/data/*.csv
+!/data/*.md
 /live/
 /tests/
 /HANDOVER.md
