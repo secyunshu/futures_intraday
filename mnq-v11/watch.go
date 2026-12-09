@@ -648,6 +648,7 @@ func (w *Watcher) ObserveBars(bars []Bar) {
 	type agg struct {
 		open, close float64
 		first, last time.Time
+		count       int
 	}
 	byDay := map[string]*agg{}
 	var order []string
@@ -660,7 +661,7 @@ func (w *Watcher) ObserveBars(bars []Bar) {
 		day := b.End.Format("2006-01-02")
 		a, ok := byDay[day]
 		if !ok {
-			byDay[day] = &agg{open: b.Open, close: b.Close, first: b.End, last: b.End}
+			byDay[day] = &agg{open: b.Open, close: b.Close, first: b.End, last: b.End, count: 1}
 			order = append(order, day)
 			continue
 		}
@@ -670,14 +671,24 @@ func (w *Watcher) ObserveBars(bars []Bar) {
 		if b.End.After(a.last) {
 			a.last, a.close = b.End, b.Close
 		}
+		a.count++
 	}
 	sort.Strings(order)
 	if len(order) < 2 {
 		return
 	}
+	// 只采用完整 RTH 交易日（26 根 bar），与研究口径 is_valid_day 一致。
+	// 半天交易日没有 16:00 收盘，混进来会让"隔夜"变成"午后+夜间"，把指标口径搞乱。
 	var series []overnightDay
 	for i := 1; i < len(order); i++ {
 		prev, cur := byDay[order[i-1]], byDay[order[i]]
+		// 相邻两日都必须是完整 26 根 bar；间隔上限 6 天（感恩节等半日 + 周末会到 5 天）。
+		if prev.count != 26 || cur.count != 26 {
+			continue
+		}
+		if cur.last.Sub(prev.last) > 144*time.Hour {
+			continue
+		}
 		series = append(series, overnightDay{
 			Day:       order[i],
 			Overnight: cur.open - prev.close,

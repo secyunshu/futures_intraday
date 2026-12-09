@@ -69,7 +69,7 @@ class TLStrategy(bt.Strategy):
         eod_flat=True,
         exit_next_open=False,   # True 时持仓到次日首个 RTH bar 平仓（隔夜变体）
         entry_bar_min=0,
-        entry_bar_max=25,
+        entry_bar_max=24,
         max_entries_per_day=1,
         size_mode="fixed",
         fixed_size=1,
@@ -337,7 +337,7 @@ class TLStrategy(bt.Strategy):
         self.trade_rows.append(dict(
             entry_dt=self.entry_dt, exit_dt=self._dt(), dir=self.entry_dir,
             entry=self.entry_price, exit=order.executed.price,
-            size=sz, pnl=pnl, r=r, reason=reason,
+            size=sz, pnl=pnl, pnl_net=pnl - 2.0 * sz * COMM, r=r, reason=reason,
             bars=self.entry_bar_count, atr=self.entry_atr))
         self.entry_price = None
 

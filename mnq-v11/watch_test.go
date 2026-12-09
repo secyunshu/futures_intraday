@@ -256,16 +256,19 @@ func TestOvernightStatsFromBars(t *testing.T) {
 	day1 := time.Date(2026, 3, 2, 0, 0, 0, 0, eastern)
 	day2 := day1.AddDate(0, 0, 1)
 	var bars []Bar
-	// 第一天：09:45 开盘 100，16:00 收盘 110
-	bars = append(bars,
-		Bar{End: day1.Add(9*time.Hour + 45*time.Minute), Open: 100, High: 101, Low: 99, Close: 100, Volume: 1},
-		Bar{End: day1.Add(16 * time.Hour), Open: 105, High: 111, Low: 104, Close: 110, Volume: 1},
-	)
-	// 第二天：09:45 开盘 112（隔夜 +2），16:00 收盘 118（日内 +6）
-	bars = append(bars,
-		Bar{End: day2.Add(9*time.Hour + 45*time.Minute), Open: 112, High: 113, Low: 111, Close: 112, Volume: 1},
-		Bar{End: day2.Add(16 * time.Hour), Open: 116, High: 119, Low: 115, Close: 118, Volume: 1},
-	)
+	// 每天恰好 26 根 RTH bar：首根 open 为 o，末根 close 为 c，中间线性过渡。
+	add := func(d time.Time, o, c float64) {
+		for k := 0; k < 26; k++ {
+			ts := d.Add(9*time.Hour + 45*time.Minute + time.Duration(k)*15*time.Minute)
+			p0 := o + (c-o)*float64(k)/26
+			p1 := o + (c-o)*float64(k+1)/26
+			lo, hi := min(p0, p1), max(p0, p1)
+			bars = append(bars, Bar{End: ts, Open: p0, High: hi, Low: lo, Close: p1, Volume: 1})
+		}
+	}
+	// 第一天收盘 110；第二天开盘 112（隔夜 +2），收盘 118（日内 +6）
+	add(day1, 100, 110)
+	add(day2, 112, 118)
 	w.ObserveBars(bars)
 	mean, share, n, streak := w.overnightStats()
 	if n != 1 {
@@ -294,13 +297,42 @@ func TestOvernightSeriesMergesWithHistory(t *testing.T) {
 	var bars []Bar
 	for k := 0; k < 3; k++ {
 		dd := d.AddDate(0, 0, k)
-		bars = append(bars,
-			Bar{End: dd.Add(9*time.Hour + 45*time.Minute), Open: 100, High: 101, Low: 99, Close: 100, Volume: 1},
-			Bar{End: dd.Add(16 * time.Hour), Open: 100, High: 101, Low: 99, Close: 100, Volume: 1})
+		for j := 0; j < 26; j++ {
+			ts := dd.Add(9*time.Hour + 45*time.Minute + time.Duration(j)*15*time.Minute)
+			bars = append(bars, Bar{End: ts, Open: 100, High: 101, Low: 99, Close: 100, Volume: 1})
+		}
 	}
 	w.ObserveBars(bars)
 	_, _, n, _ := w.overnightStats()
 	if n < 17 {
 		t.Fatalf("history must be merged, got %d days", n)
+	}
+}
+
+// 半天交易日（无 16:00 收盘）不能计入隔夜序列：否则"隔夜"会变成"午后+夜间"，
+// 与研究口径的 26 根完整交易日不一致。
+func TestOvernightIgnoresHalfDays(t *testing.T) {
+	w := newWatcher(t.TempDir())
+	d0 := time.Date(2026, 11, 25, 0, 0, 0, 0, eastern)
+	d1 := d0.AddDate(0, 0, 1) // 半天：只有 3 根，没有 16:00
+	d2 := d0.AddDate(0, 0, 2)
+	var bars []Bar
+	for k := 0; k < 26; k++ {
+		ts := d0.Add(9*time.Hour + 45*time.Minute + time.Duration(k)*15*time.Minute)
+		bars = append(bars, Bar{End: ts, Open: 100 + float64(k), High: 101 + float64(k), Low: 99 + float64(k), Close: 100 + float64(k), Volume: 1})
+	}
+	for _, h := range []time.Duration{945, 1000, 1015} {
+		ts := d1.Add(h/100*time.Hour + (h%100)*time.Minute)
+		bars = append(bars, Bar{End: ts, Open: 200, High: 201, Low: 199, Close: 200, Volume: 1})
+	}
+	for k := 0; k < 26; k++ {
+		ts := d2.Add(9*time.Hour + 45*time.Minute + time.Duration(k)*15*time.Minute)
+		bars = append(bars, Bar{End: ts, Open: 300 + float64(k), High: 301 + float64(k), Low: 299 + float64(k), Close: 300 + float64(k), Volume: 1})
+	}
+	w.ObserveBars(bars)
+	_, _, n, _ := w.overnightStats()
+	// 只有 d0→d1 与 d1→d2 之间被半天污染，应当没有可用的相邻完整日对
+	if n != 0 {
+		t.Fatalf("half day must be excluded, got %d overnight rows", n)
 	}
 }
