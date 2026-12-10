@@ -2,6 +2,8 @@
 
 Go CLI 通过富途牛牛 App 读取实际月合约报价和 15 分钟线，通过 OpenD 执行美期期货模拟订单。CLI 输出 JSON。LaunchAgent `local.trades.mnq-v11-paper` 的模板为固定三手。当前服务与放行状态见 [2026-12-10 复审](READINESS_REVIEW_20261210.md)。
 
+[策略标准的动态入场风控](../docs/trend_lab/RULES_COMBO.md#6-标准入场风控) 待接入 Go 程序。当前程序使用 `--contracts` 固定手数，并有每笔 10 手的程序保护。
+
 ## 查看与运行
 
 ```sh

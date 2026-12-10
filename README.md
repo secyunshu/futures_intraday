@@ -4,7 +4,7 @@ MNQ（微型纳斯达克100）15 分钟趋势跟踪的**数据 / 回测 / 模拟
 
 > **准备复核？先读 [复核指南](REVIEW_GUIDE.md)** —— 它给出阅读顺序、结论与证据对照、以及"当前判定是 WEAK_EVIDENCE / PAPER_ONLY"的原因。
 
-**当前标准是 v1.1**：规则见 [RULES_COMBO.md](docs/trend_lab/RULES_COMBO.md)，运行见 [Go 模拟盘](mnq-v11/README.md)，部署状态见 [SNAPSHOT.md](mnq-v11/SNAPSHOT.md)。
+**当前标准是 v1.1**。标准入场规则为最高 3.5× 名义杠杆、最多 50% 入场保证金预算、策略无固定手数上限。现有 Go 模拟程序按固定手数开仓。 [策略规则](docs/trend_lab/RULES_COMBO.md#6-标准入场风控) · [Go 模拟盘](mnq-v11/README.md) · [部署快照](mnq-v11/SNAPSHOT.md)
 `docs/playbook.md`（v3.1）与 `live/`（Python 监控）都是**历史版本**，已被 v1.1 + Go 程序取代，`live/` 不在本仓库内。
 
 ## 数据源
@@ -28,7 +28,7 @@ mnq-v11/    Go 模拟盘程序（当前标准实现）+ 设计/复核/风控文�
 - 回测一律用 Backtrader 原生 broker / 订单 / 分析器（见项目根 AGENTS.md）
 - 自写向量化代码只用于数据门禁与参数预筛，**不得作为最终收益结论**
 
-## 运行（Go 模拟盘，当前标准）
+## 运行（Go 固定手数模拟盘）
 
 ```bash
 cd mnq-v11
