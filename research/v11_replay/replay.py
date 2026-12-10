@@ -21,8 +21,16 @@ HERE = Path(__file__).resolve().parent
 START, END, ANCHOR = "2020-04-27", "2026-12-09", "2020-04-24"
 CUTOFF = END + " 16:00:00"
 INPUT_DIGESTS = (
-    ("mnq_raw.csv", "b2e8ed5c24f4423fdb125bc17609a48b27bf1050813fbef8815c62495151c368"),
-    ("qqq_raw.csv", "3c28d565332b99bb948e4c066eb942a990e5e4f66e22a56581f9bdedd547a05e"),
+    (
+        "mnq_raw.csv",
+        "b2e8ed5c24f4423fdb125bc17609a48b27bf1050813fbef8815c62495151c368",
+        "9b2467cce9c7cff4410e692a6c548c8badd3d8344aed756ae1a520914fe3d1b4",
+    ),
+    (
+        "qqq_raw.csv",
+        "3c28d565332b99bb948e4c066eb942a990e5e4f66e22a56581f9bdedd547a05e",
+        "0e5cbb1f7cadced56a57fa4e1ca814b064293556b1b5fc0e03797651bcb08c64",
+    ),
 )
 
 
@@ -84,6 +92,11 @@ def normalized_digest(bars: pd.DataFrame) -> str:
         index_label="dt", float_format="%.9f", lineterminator="\n"
     ).encode()
     return sha256(payload).hexdigest()
+
+
+def replay_digest(bars: pd.DataFrame) -> str:
+    # Volume presence affects blank-bar detection; the replay uses no volume sizing or fill model.
+    return normalized_digest(bars.assign(volume=bars.volume.gt(0).astype(float)))
 
 
 class BuyHoldQQQ(bt.Strategy):  # type: ignore[misc]
@@ -221,10 +234,14 @@ def run_demo(out: Path) -> DemoResult:
 
 def run_history(inputs: Path, out: Path, allow_input_drift: bool) -> None:
     bars: dict[str, pd.DataFrame] = {}
-    for name, expected in INPUT_DIGESTS:
+    for name, expected, expected_replay in INPUT_DIGESTS:
         frame = load_prices(inputs / name)
         actual = normalized_digest(frame)
-        if actual != expected:
+        if actual != expected and replay_digest(frame) == expected_replay:
+            print(
+                f"VOLUME REVISION {name}: timestamps, OHLC and volume presence match."
+            )
+        elif actual != expected:
             if not allow_input_drift:
                 raise ValueError(
                     f"{name} input mismatch: {actual}; expected {expected}. "

@@ -2,7 +2,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
-from replay import load_prices, run_demo, run_history
+from replay import load_prices, replay_digest, run_demo, run_history
 
 
 class ReplayChecks(TestCase):
@@ -29,3 +29,20 @@ class ReplayChecks(TestCase):
             with self.assertRaisesRegex(ValueError, "input mismatch"):
                 run_history(path, path / "results", allow_input_drift=False)
             self.assertFalse((path / "results").exists())
+
+    def test_volume_only_revision_can_match_the_replay_inputs(self) -> None:
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "bar.csv"
+            path.write_text(
+                "dt,open,high,low,close,volume\n2026-01-05,10,11,9,10,100\n"
+            )
+            frame = load_prices(path)
+        self.assertEqual(
+            replay_digest(frame), replay_digest(frame.assign(volume=102.0))
+        )
+        self.assertNotEqual(
+            replay_digest(frame), replay_digest(frame.assign(volume=0.0))
+        )
+        self.assertNotEqual(
+            replay_digest(frame), replay_digest(frame.assign(close=10.5))
+        )
