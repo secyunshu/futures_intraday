@@ -5,6 +5,7 @@ import (
 	"crypto/sha1"
 	"encoding/binary"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -69,12 +70,13 @@ type OpenD struct {
 
 type remoteError struct {
 	Proto   uint32
+	Type    int
 	Code    int
 	Message string
 }
 
 func (e remoteError) Error() string {
-	return fmt.Sprintf("OpenD %d rejected (code %d): %s", e.Proto, e.Code, e.Message)
+	return fmt.Sprintf("OpenD %d failed (result %d, code %d): %s", e.Proto, e.Type, e.Code, e.Message)
 }
 
 func (b *OpenD) Close() {
@@ -216,7 +218,7 @@ func (b *OpenD) request(proto uint32, params any, out any) error {
 			break
 		}
 		if *r.Type != 0 {
-			return remoteError{proto, r.Code, r.Msg}
+			return remoteError{Proto: proto, Type: *r.Type, Code: r.Code, Message: r.Msg}
 		}
 		if out == nil {
 			return nil
@@ -270,9 +272,17 @@ func (b *OpenD) snapshot(force bool) (BrokerSnapshot, error) {
 		if !strings.HasPrefix(p.Code, "MNQ") || p.Qty == 0 {
 			continue
 		}
-		if p.Code != contract || p.Side == nil || *p.Side != 0 || p.Qty < 1 || p.Qty > maxPaperContracts ||
-			p.Qty != math.Trunc(p.Qty) || p.Sellable < 0 || p.Sellable > p.Qty || state.Position.Qty != 0 {
-			return state, fmt.Errorf("unexpected MNQ position in paper account")
+		qty := math.Abs(p.Qty)
+		if p.Code != contract || p.Side == nil || qty < 1 || qty > maxPaperContracts ||
+			qty != math.Trunc(qty) || state.Position.Qty != 0 {
+			return state, fmt.Errorf("unexpected MNQ position in paper account: %s quantity %g", p.Code, qty)
+		}
+		if *p.Side == 1 && math.Abs(p.Sellable) <= qty {
+			state.Position = BrokerPosition{Qty: -qty}
+			continue
+		}
+		if *p.Side != 0 || p.Qty < 0 || !(p.Sellable >= 0 && p.Sellable <= qty) {
+			return state, fmt.Errorf("invalid MNQ position direction or available quantity for %s", p.Code)
 		}
 		cost := p.Avg
 		if !positive(cost) {
@@ -371,6 +381,11 @@ func (b *OpenD) Place(i Intent) (string, error) {
 		"code": strings.TrimPrefix(b.Contract, "US."), "qty": lot, "price": 0, "secMarket": 2,
 		"timeInForce": 0, "remark": i.Remark,
 	}, &reply)
+	var remote remoteError
+	if errors.As(err, &remote) && remote.Proto == 2202 && remote.Type == -1 {
+		// OpenD distinguishes failure from timeout and unknown outcome.
+		return "", unsentOrder{err}
+	}
 	if err == nil && (reply.Header != b.header || reply.ID == "") {
 		err = fmt.Errorf("paper acknowledgement missing account or order ID")
 	}

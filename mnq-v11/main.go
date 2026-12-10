@@ -202,7 +202,7 @@ func execute(o Options) error {
 		store = "smoke.json"
 		if _, err := os.Stat(filepath.Join(o.Dir, "state.json")); err == nil {
 			state, err := loadState(filepath.Join(o.Dir, "state.json"))
-			if err != nil || state.Position != nil || state.Pending != nil {
+			if err != nil || state.Position != nil || state.Pending != nil || state.RepairShort != 0 {
 				return errors.New("smoke blocked while strategy state owns an order or position")
 			}
 		} else if !os.IsNotExist(err) {
@@ -210,7 +210,7 @@ func execute(o Options) error {
 		}
 	} else {
 		if state, err := loadState(filepath.Join(o.Dir, "smoke.json")); err == nil {
-			if state.Position != nil || state.Pending != nil {
+			if state.Position != nil || state.Pending != nil || state.RepairShort != 0 {
 				return errors.New("smoke state is unresolved; resume smoke first")
 			}
 		} else if !os.IsNotExist(err) {
@@ -246,15 +246,16 @@ func setupEngine(o Options, broker *OpenD, path string, watcher *Watcher) (*Engi
 	if s.Account != broker.Expected || (s.Contract != o.Contract && !rolled) {
 		return nil, errors.New("state is pinned to a different account or contract")
 	}
-	if (s.Position != nil && (!positive(s.Position.Stop) || s.Position.Opened.IsZero() || s.Position.Qty < 0 ||
-		s.Position.Qty > maxPaperContracts ||
-		s.Position.ExitAt.IsZero())) ||
+	if s.RepairShort < 0 || s.RepairShort > maxPaperContracts || (s.RepairShort != 0 && s.Position != nil) ||
+		(s.Position != nil && (!positive(s.Position.Stop) || s.Position.Opened.IsZero() || s.Position.Qty < 0 ||
+			s.Position.Qty > maxPaperContracts ||
+			s.Position.ExitAt.IsZero())) ||
 		(s.Pending != nil && (s.Pending.Remark == "" || s.Pending.Since.IsZero() || s.Pending.Qty < 0 ||
 			s.Pending.Qty > maxPaperContracts ||
 			(s.Pending.Side != sideBuy && s.Pending.Side != sideSell))) {
 		return nil, errors.New("managed state contains incomplete order or protection data")
 	}
-	if !o.Paper && (s.Pending != nil || s.Position != nil) {
+	if !o.Paper && (s.Pending != nil || s.Position != nil || s.RepairShort != 0) {
 		return nil, errors.New("existing paper orders or positions require --paper for management")
 	}
 	e := &Engine{Broker: broker, Store: path, State: s, EntryQty: o.Contracts, Watch: watcher}
@@ -268,6 +269,18 @@ func setupEngine(o Options, broker *OpenD, path string, watcher *Watcher) (*Engi
 }
 
 func doctor(a App, b *OpenD) error {
+	snap, err := b.Snapshot()
+	if err != nil {
+		return err
+	}
+	if snap.Position.Qty != 0 {
+		return fmt.Errorf("paper start preflight requires a flat MNQ account; %s reports quantity %g", b.Contract, snap.Position.Qty)
+	}
+	for _, order := range snap.Orders {
+		if !terminal(order.Status) {
+			return errors.New("paper start preflight found a working MNQ order")
+		}
+	}
 	if err := a.Subscribe(); err != nil {
 		return err
 	}
@@ -283,10 +296,6 @@ func doctor(a App, b *OpenD) error {
 		return err
 	}
 	t, err := fresh(ticks, time.Now())
-	if err != nil {
-		return err
-	}
-	snap, err := b.Snapshot()
 	if err != nil {
 		return err
 	}
@@ -565,7 +574,11 @@ func (m *Monitor) cycle(o Options, e *Engine, a App, now time.Time) (string, boo
 		_, lastErr := fresh([]Tick{m.lastTick}, asOf)
 		quoteErr := errors.Join(err, lastErr)
 		if reason := e.State.Position.Reason; reason != "" && !asOf.Before(e.State.ExitRetry) &&
-			(quoteErr == nil || cashSessionOpen(asOf)) {
+			(quoteErr == nil || reason == "stop_loss" || reason == "uncertain_entry_stop" || cashSessionOpen(asOf)) {
+			e.Quote = 0
+			if lastErr == nil {
+				e.Quote = m.lastTick.Price
+			}
 			return "closing", false, e.Exit(reason, asOf, false)
 		}
 		if quoteErr != nil {

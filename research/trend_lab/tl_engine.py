@@ -84,6 +84,7 @@ class TLStrategy(bt.Strategy):
         self.entry_order = self.stop_ord = self.tp_ord = self.exit_ord = None
         self._refs = dict(entry=None, stop=None, tp=None, exit=None)
         self.entry_price = None
+        self.entry_commission = 0.0
         self.entry_atr = None
         self.entry_dir = 0
         self.entry_bar_count = 0
@@ -294,6 +295,7 @@ class TLStrategy(bt.Strategy):
                     return
                 p = self._pending
                 self.entry_price = order.executed.price
+                self.entry_commission = order.executed.comm
                 self.entry_atr = p["atr"]
                 self.entry_dir = p["dir"]
                 self.stop_dist = p["stop_dist"]
@@ -337,7 +339,7 @@ class TLStrategy(bt.Strategy):
         self.trade_rows.append(dict(
             entry_dt=self.entry_dt, exit_dt=self._dt(), dir=self.entry_dir,
             entry=self.entry_price, exit=order.executed.price,
-            size=sz, pnl=pnl, pnl_net=pnl - 2.0 * sz * COMM, r=r, reason=reason,
+            size=sz, pnl=pnl, pnl_net=pnl - self.entry_commission - order.executed.comm, r=r, reason=reason,
             bars=self.entry_bar_count, atr=self.entry_atr))
         self.entry_price = None
 

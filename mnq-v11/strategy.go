@@ -201,12 +201,16 @@ func evaluate(bars []Bar, end time.Time) (Decision, error) {
 		return Decision{}, fmt.Errorf("latest complete bar or %d-bar warmup unavailable (%d RTH bars)", minHistory, n)
 	}
 	count := 0
-	for d := at(dayKey(end), "09:45"); count <= window && !d.Before(at(dayKey(history[0].End), "09:45")); d = d.AddDate(0, 0, -1) {
+	first := history[0].End
+	for d := at(dayKey(end), "09:45"); !d.Before(at(dayKey(first), "09:45")); d = d.AddDate(0, 0, -1) {
 		closeAt := sessions[dayKey(d)]
 		if closeAt == "" {
 			continue
 		}
 		for b := d; !b.After(end) && !b.After(at(dayKey(d), closeAt)); b = b.Add(barSpan) {
+			if b.Before(first) {
+				continue // The oldest day may start midway through the provider window.
+			}
 			if !seen[b] {
 				return Decision{}, fmt.Errorf("gapped warmup at %s", b.Format(time.RFC3339))
 			}
@@ -258,6 +262,9 @@ func exitReason(p PositionState, ticks []Tick, now time.Time) string {
 			continue
 		}
 		if t.Price <= p.Stop {
+			if !p.OpenedVerified && !p.Observed.IsZero() && t.At.Before(p.Observed) {
+				return "uncertain_entry_stop"
+			}
 			return "stop_loss"
 		}
 		if p.Target > 0 && t.Price >= p.Target {

@@ -108,3 +108,21 @@ func TestStreamingTradeMustMatchSubscribedContract(t *testing.T) {
 		t.Fatal("a different expiry's trade must not trigger this position")
 	}
 }
+
+func TestEntireMissingNYSESessionInsideWarmupBlocksSignal(t *testing.T) {
+	bars := historicalParityBars(t)
+	end := et("2026-12-02 09:45:00")
+	if _, err := evaluate(bars, end); err != nil {
+		t.Fatalf("control history must evaluate before removing a session: %v", err)
+	}
+	const missing = "2026-11-23"
+	var tested []Bar
+	for _, b := range bars {
+		if dayKey(b.End) != missing {
+			tested = append(tested, b)
+		}
+	}
+	if _, err := evaluate(tested, end); err == nil {
+		t.Fatal("an entire missing NYSE session must not silently reseed EMA and change a trade decision")
+	}
+}

@@ -66,24 +66,27 @@ type Intent struct {
 }
 
 type PositionState struct {
-	Entry  float64   `json:"entry_price"`
-	Stop   float64   `json:"stop_price"`
-	Target float64   `json:"target_price,omitempty"`
-	Opened time.Time `json:"opened"`
-	ExitAt time.Time `json:"exit_at"`
-	Rule   string    `json:"rule"`
-	Reason string    `json:"exit_reason,omitempty"`
-	Qty    int       `json:"quantity,omitempty"`
+	Entry          float64   `json:"entry_price"`
+	Stop           float64   `json:"stop_price"`
+	Target         float64   `json:"target_price,omitempty"`
+	Opened         time.Time `json:"opened"`
+	OpenedVerified bool      `json:"opened_verified,omitempty"`
+	Observed       time.Time `json:"first_observed_at,omitempty"`
+	ExitAt         time.Time `json:"exit_at"`
+	Rule           string    `json:"rule"`
+	Reason         string    `json:"exit_reason,omitempty"`
+	Qty            int       `json:"quantity,omitempty"`
 }
 
 type State struct {
-	Account   string         `json:"paper_account"`
-	Contract  string         `json:"contract"`
-	LastDay   string         `json:"last_entry_day,omitempty"`
-	LastBar   time.Time      `json:"last_processed_bar"`
-	Pending   *Intent        `json:"pending,omitempty"`
-	Position  *PositionState `json:"position,omitempty"`
-	ExitRetry time.Time      `json:"exit_retry_after"`
+	Account     string         `json:"paper_account"`
+	Contract    string         `json:"contract"`
+	LastDay     string         `json:"last_entry_day,omitempty"`
+	LastBar     time.Time      `json:"last_processed_bar"`
+	Pending     *Intent        `json:"pending,omitempty"`
+	Position    *PositionState `json:"position,omitempty"`
+	ExitRetry   time.Time      `json:"exit_retry_after"`
+	RepairShort int            `json:"repair_short_quantity,omitempty"`
 }
 
 type Engine struct {
@@ -153,7 +156,7 @@ func (e *Engine) commit(next State) error {
 
 func terminal(status int) bool {
 	switch status {
-	case 3, 11, 14, 15, 21, 23:
+	case 3, 11, 14, 15, 21, 22, 23, 24:
 		return true
 	}
 	return false
@@ -174,31 +177,31 @@ func (e *Engine) snapshot(fresh bool) (BrokerSnapshot, error) {
 func (e *Engine) reconcile(now time.Time, fresh bool) (BrokerSnapshot, error) {
 	snap, err := e.snapshot(fresh)
 	p := e.State.Pending
-	if p != nil && p.Side == sideBuy && snap.Position.Qty > 0 {
-		if protectErr := e.observeEntry(*p, snap.Position, now); protectErr != nil {
+	if p != nil && p.Side == sideBuy && p.Rule != "short_fix" && snap.Position.Qty > 0 {
+		if protectErr := e.observeEntry(*p, snap, now); protectErr != nil {
 			return snap, errors.Join(err, protectErr)
 		}
 	}
 	if err != nil {
 		return snap, err
 	}
-	// The strategy is long-only, so any short on this account can only be an
-	// overshooting sell. Flatten it rather than leaving a naked short open.
 	if p == nil && snap.Position.Qty < 0 {
+		if snap.Position.Qty != -float64(e.State.RepairShort) {
+			return snap, fmt.Errorf("unowned paper short %g; operator reconciliation required", snap.Position.Qty)
+		}
+		if !fresh {
+			return e.reconcile(now, true)
+		}
 		// Never stack a second flattening order on top of a working one: after a
 		// restart the first fix may still be live, and two fills would leave the
 		// account long instead of flat.
-		working := false
 		for _, o := range snap.Orders {
-			if strings.HasPrefix(o.Remark, shortFixPrefix) && !terminal(o.Status) {
-				working = true
-				break
+			if !terminal(o.Status) {
+				return snap, fmt.Errorf("unexpected short %g; working MNQ order must settle before repair", snap.Position.Qty)
 			}
 		}
-		if !working {
-			if fixErr := e.fixShort(snap.Position, now); fixErr != nil {
-				return snap, fixErr
-			}
+		if fixErr := e.fixShort(snap.Position, now); fixErr != nil {
+			return snap, fixErr
 		}
 		return snap, fmt.Errorf("unexpected short %g detected; entry blocked until the account is flat", snap.Position.Qty)
 	}
@@ -215,7 +218,7 @@ func (e *Engine) reconcile(now time.Time, fresh bool) (BrokerSnapshot, error) {
 		}
 		if !terminal(o.Status) {
 			if strings.HasPrefix(o.Remark, shortFixPrefix) {
-				continue
+				return snap, errors.New("working short repair must settle before further orders")
 			}
 			return snap, fmt.Errorf("unowned working MNQ order %s (status %d)", o.ID, o.Status)
 		}
@@ -227,6 +230,11 @@ func (e *Engine) reconcile(now time.Time, fresh bool) (BrokerSnapshot, error) {
 		}
 		if snap.Position.Qty != float64(want) {
 			return snap, fmt.Errorf("paper position %g differs from managed quantity %d", snap.Position.Qty, want)
+		}
+		if e.State.RepairShort != 0 && snap.Position.Qty == 0 {
+			next := e.State
+			next.RepairShort = 0
+			return snap, e.commit(next)
 		}
 		return snap, nil
 	}
@@ -261,6 +269,9 @@ func (e *Engine) reconcile(now time.Time, fresh bool) (BrokerSnapshot, error) {
 		}
 		return snap, nil
 	}
+	if o.Status == 24 {
+		o.FillQty = 0 // Rolled-back fills do not change the net position.
+	}
 	requested := quantity(p.Qty)
 	if o.FillQty < 0 || o.FillQty > float64(requested) || math.Trunc(o.FillQty) != o.FillQty {
 		return snap, fmt.Errorf("unexpected paper fill quantity %g", o.FillQty)
@@ -269,7 +280,13 @@ func (e *Engine) reconcile(now time.Time, fresh bool) (BrokerSnapshot, error) {
 		return snap, errors.New("filled order lacks its execution price")
 	}
 	next := e.State
-	if p.Side == sideBuy {
+	if p.Rule == "short_fix" {
+		remaining := requested - int(o.FillQty)
+		if snap.Position.Qty != -float64(remaining) {
+			return snap, errors.New("terminal short repair and observed paper quantity disagree")
+		}
+		next.RepairShort = remaining
+	} else if p.Side == sideBuy {
 		if snap.Position.Qty != o.FillQty {
 			return snap, errors.New("terminal buy and observed paper quantity disagree")
 		}
@@ -278,18 +295,17 @@ func (e *Engine) reconcile(now time.Time, fresh bool) (BrokerSnapshot, error) {
 				return snap, errors.New("previously observed long disappeared before buy reconciliation")
 			}
 		} else {
-			opened := o.Updated
-			if opened.Before(p.Since) || opened.After(now) {
-				opened = p.Since
-			}
-			next.Position = entryPosition(*p, int(o.FillQty), o.FillPrice, opened, next.Position)
+			next.Position = entryPosition(*p, int(o.FillQty), o.FillPrice, firstFillTime(*p, o, now), now, next.Position)
 		}
 	} else {
 		remaining := requested - int(o.FillQty)
-		if next.Position == nil || snap.Position.Qty != float64(remaining) {
+		if next.Position != nil && snap.Position.Qty < 0 && -snap.Position.Qty <= o.FillQty {
+			// Only a reconciled, strategy-owned exit can authorize short repair.
+			next.Position = nil
+			next.RepairShort = int(-snap.Position.Qty)
+		} else if next.Position == nil || snap.Position.Qty != float64(remaining) {
 			return snap, errors.New("terminal sell and observed paper quantity disagree")
-		}
-		if remaining == 0 {
+		} else if remaining == 0 {
 			next.Position = nil
 		} else {
 			rest := *next.Position
@@ -301,12 +317,23 @@ func (e *Engine) reconcile(now time.Time, fresh bool) (BrokerSnapshot, error) {
 	if err = e.commit(next); err != nil {
 		return snap, err
 	}
-	e.Emit("order_terminal", map[string]any{"intent": p, "order": o, "managed_position": next.Position})
+	e.Emit("order_terminal", map[string]any{"intent": *p, "order": o, "managed_position": next.Position,
+		"exit_overshot": p.Side == sideSell && next.RepairShort != 0})
 	return snap, nil
 }
 
-func entryPosition(p Intent, qty int, fill float64, opened time.Time, prior *PositionState) *PositionState {
-	pos := &PositionState{Entry: fill, Stop: p.Stop, Opened: opened, ExitAt: p.ExitAt, Rule: p.Rule, Qty: qty}
+func firstFillTime(p Intent, o BrokerOrder, now time.Time) time.Time {
+	// A one-lot fill observed before any later order update identifies the
+	// first execution. A batched fill or cancellation timestamp cannot.
+	if (o.Status == 10 || o.Status == 11) && o.FillQty == 1 && !o.Updated.IsZero() &&
+		!o.Updated.Before(p.Since) && !o.Updated.After(now) {
+		return o.Updated
+	}
+	return time.Time{}
+}
+
+func entryPosition(p Intent, qty int, fill float64, firstFill, observed time.Time, prior *PositionState) *PositionState {
+	pos := &PositionState{Entry: fill, Stop: p.Stop, Opened: p.Since, Observed: observed, ExitAt: p.ExitAt, Rule: p.Rule, Qty: qty}
 	if positive(fill) {
 		pos.Stop = min(p.Stop, fill-2*tickSize)
 		if p.ProfitR > 0 {
@@ -315,12 +342,20 @@ func entryPosition(p Intent, qty int, fill float64, opened time.Time, prior *Pos
 	}
 	if prior != nil {
 		pos.Opened = prior.Opened
+		pos.OpenedVerified = prior.OpenedVerified
+		if !prior.Observed.IsZero() {
+			pos.Observed = prior.Observed
+		}
 		pos.Reason = prior.Reason
+	}
+	if !pos.OpenedVerified && !firstFill.IsZero() {
+		pos.Opened, pos.OpenedVerified = firstFill, true
 	}
 	return pos
 }
 
-func (e *Engine) observeEntry(p Intent, broker BrokerPosition, now time.Time) error {
+func (e *Engine) observeEntry(p Intent, snap BrokerSnapshot, now time.Time) error {
+	broker := snap.Position
 	if math.Trunc(broker.Qty) != broker.Qty || broker.Qty > float64(quantity(p.Qty)) ||
 		p.Since.After(now) || !positive(p.Stop) || p.ExitAt.IsZero() {
 		return errors.New("observed quantity cannot be attributed to the pending paper buy")
@@ -329,11 +364,20 @@ func (e *Engine) observeEntry(p Intent, broker BrokerPosition, now time.Time) er
 	if prior != nil && broker.Qty < float64(quantity(prior.Qty)) {
 		return errors.New("pending buy position unexpectedly decreased")
 	}
-	if prior != nil && broker.Qty == float64(quantity(prior.Qty)) && prior.Entry == broker.Cost {
+	var firstFill time.Time
+	for _, order := range snap.Orders {
+		if order.Side == sideBuy && order.Remark == p.Remark && order.ID != "" &&
+			(p.ID == "" || order.ID == p.ID) && order.FillQty <= broker.Qty {
+			firstFill = firstFillTime(p, order, now)
+			break
+		}
+	}
+	if prior != nil && broker.Qty == float64(quantity(prior.Qty)) && prior.Entry == broker.Cost &&
+		(prior.OpenedVerified || firstFill.IsZero()) {
 		return nil
 	}
 	next := e.State
-	next.Position = entryPosition(p, int(broker.Qty), broker.Cost, p.Since, prior)
+	next.Position = entryPosition(p, int(broker.Qty), broker.Cost, firstFill, now, prior)
 	if err := e.commit(next); err != nil {
 		return err
 	}
@@ -411,7 +455,9 @@ func (e *Engine) Exit(reason string, now time.Time, smoke bool) error {
 }
 
 func (e *Engine) submit(next State, i Intent, deadline time.Time) error {
-	i.Remark = fmt.Sprintf("mnq11-%d-%d", i.Side, i.Since.UnixNano())
+	if i.Remark == "" {
+		i.Remark = fmt.Sprintf("mnq11-%d-%d", i.Side, i.Since.UnixNano())
+	}
 	next.Pending = &i
 	prior := e.State
 	if err := e.commit(next); err != nil {
@@ -446,13 +492,11 @@ func (e *Engine) submit(next State, i Intent, deadline time.Time) error {
 // shortFixPrefix marks the automatic buy that closes an unexpected short.
 const shortFixPrefix = "mnq11-fix-"
 
-// fixShort buys back an unexpected short. It bypasses the order state machine on
-// purpose: the account must be flat again before normal entry accounting runs,
-// and a partially filled buy must not be mistaken for a strategy entry.
+// fixShort journals the correction separately from strategy-entry accounting.
 func (e *Engine) fixShort(pos BrokerPosition, now time.Time) error {
 	qty := int(math.Abs(pos.Qty))
-	if qty <= 0 || math.Trunc(pos.Qty) != pos.Qty {
-		return fmt.Errorf("cannot flatten non-integer short %g", pos.Qty)
+	if qty <= 0 || qty > maxPaperContracts || math.Trunc(pos.Qty) != pos.Qty {
+		return fmt.Errorf("short quantity %g is outside the automated paper repair bounds", pos.Qty)
 	}
 	// Emit at most once per cooldown: reconcile runs about once a second and an
 	// unthrottled event would flood the journal while the fix is working.
@@ -463,7 +507,7 @@ func (e *Engine) fixShort(pos BrokerPosition, now time.Time) error {
 	e.lastShortFix = now
 	intent := Intent{Side: sideBuy, Rule: "short_fix", Since: now, Qty: qty, Ref: e.Quote,
 		Remark: fmt.Sprintf("%s%d", shortFixPrefix, now.UnixNano())}
-	if _, err := e.Broker.Place(intent); err != nil {
+	if err := e.submit(e.State, intent, time.Time{}); err != nil {
 		return fmt.Errorf("flattening short: %w", err)
 	}
 	e.Emit("short_fix_submitted", intent)

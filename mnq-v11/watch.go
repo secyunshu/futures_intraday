@@ -34,14 +34,15 @@ const (
 // Fill is one executed order side, kept so slippage can be measured after the
 // fact. Ref is the quote the order was sent against.
 type Fill struct {
-	At     time.Time `json:"at"`
-	Side   int       `json:"side"`
-	Qty    int       `json:"qty"`
-	Price  float64   `json:"price"`
-	Ref    float64   `json:"ref"`
-	Slip   float64   `json:"slip"`
-	Rule   string    `json:"rule"`
-	Remark string    `json:"remark"`
+	At       time.Time `json:"at"`
+	Side     int       `json:"side"`
+	Qty      int       `json:"qty"`
+	Price    float64   `json:"price"`
+	Ref      float64   `json:"ref"`
+	Slip     float64   `json:"slip"`
+	Rule     string    `json:"rule"`
+	Remark   string    `json:"remark"`
+	Overshot bool      `json:"exit_overshot,omitempty"`
 }
 
 type equityPoint struct {
@@ -161,13 +162,17 @@ func (w *Watcher) Observe(name string, value any) {
 	if !ok {
 		return
 	}
-	intent, _ := data["intent"].(Intent)
+	intent, ok := data["intent"].(Intent)
+	if !ok {
+		return
+	}
 	if order.FillQty <= 0 || !positive(order.FillPrice) {
 		return
 	}
+	overshot, _ := data["exit_overshot"].(bool)
 	fill := Fill{
 		At: order.Updated, Side: order.Side, Qty: int(math.Round(order.FillQty)),
-		Price: order.FillPrice, Ref: intent.Ref, Rule: intent.Rule, Remark: order.Remark,
+		Price: order.FillPrice, Ref: intent.Ref, Rule: intent.Rule, Remark: order.Remark, Overshot: overshot,
 	}
 	if fill.At.IsZero() {
 		fill.At = time.Now().In(eastern)
@@ -292,7 +297,7 @@ func (w *Watcher) Snapshot(now time.Time) WatchStatus {
 	}
 	// 收益来源：隔夜漂移转负 → 策略地基消失，优先于其它告警
 	if st.OvernightDays >= overnightWindow && st.Overnight20Mean < 0 {
-		st.Alerts = append(st.Alerts, fmt.Sprintf("overnight drift %.1f pts (20d mean) is negative: the return source is gone", st.Overnight20Mean))
+		st.Alerts = append(st.Alerts, fmt.Sprintf("overnight drift %.1f pts (20d mean) is negative", st.Overnight20Mean))
 	}
 	if st.OvernightStreak >= overnightStreak {
 		st.Alerts = append(st.Alerts, fmt.Sprintf("%d consecutive negative overnight sessions", st.OvernightStreak))
@@ -306,7 +311,7 @@ func (w *Watcher) Snapshot(now time.Time) WatchStatus {
 
 	st.Status = "ok"
 	for _, a := range st.Alerts {
-		if strings.Contains(a, "slippage") || strings.Contains(a, "Sharpe") ||
+		if strings.Contains(a, "slippage") || strings.Contains(a, "Sharpe") || strings.Contains(a, "single loss") ||
 			strings.Contains(a, "overnight drift") || strings.Contains(a, "negative overnight") {
 			st.Status = "stop"
 		} else if st.Status == "ok" {
@@ -327,7 +332,7 @@ func lastEquity(points []equityPoint) float64 {
 func medianSlip(fills []Fill) (float64, int) {
 	var vals []float64
 	for i := len(fills) - 1; i >= 0 && len(vals) < slipWindow; i-- {
-		if positive(fills[i].Ref) {
+		if !isBookkeeping(fills[i]) && positive(fills[i].Ref) {
 			vals = append(vals, fills[i].Slip)
 		}
 	}
@@ -344,7 +349,7 @@ func medianSlip(fills []Fill) (float64, int) {
 
 // isBookkeeping reports fills that repair the account rather than express the
 // strategy: an automatic short fix must never count as an entry or a round trip.
-func isBookkeeping(f Fill) bool { return f.Rule == "short_fix" }
+func isBookkeeping(f Fill) bool { return f.Rule == "short_fix" || f.Overshot }
 
 func countEntries(fills []Fill, now time.Time) int {
 	cutoff := now.AddDate(-1, 0, 0)
@@ -369,34 +374,37 @@ type roundTrip struct {
 	PnL     float64
 }
 
-// roundTrips pairs each buy with the following sell of the same contract. A
-// partially filled or still-open entry is skipped.
+// roundTrips records one completed position, including all partial exits.
 func roundTrips(fills []Fill) []roundTrip {
-	var open *Fill
+	var open *roundTrip
+	var remaining int
+	var exitValue float64
 	var out []roundTrip
-	for i := range fills {
-		f := fills[i]
-		if isBookkeeping(f) {
+	for _, f := range fills {
+		if isBookkeeping(f) || f.Qty <= 0 {
 			continue
 		}
 		if f.Side == sideBuy {
-			cp := f
-			open = &cp
+			open = &roundTrip{EntryAt: f.At, Qty: f.Qty, Entry: f.Price}
+			remaining, exitValue = f.Qty, 0
 			continue
 		}
 		if f.Side != sideSell || open == nil {
 			continue
 		}
-		qty := open.Qty
-		if f.Qty < qty {
-			qty = f.Qty
+		if f.Qty > remaining {
+			open = nil
+			continue
 		}
-		out = append(out, roundTrip{
-			EntryAt: open.At, ExitAt: f.At, Qty: qty,
-			Entry: open.Price, Exit: f.Price,
-			PnL: (f.Price - open.Price) * 2 * float64(qty),
-		})
-		open = nil
+		remaining -= f.Qty
+		exitValue += f.Price * float64(f.Qty)
+		if remaining == 0 {
+			open.ExitAt = f.At
+			open.Exit = exitValue / float64(open.Qty)
+			open.PnL = (exitValue - open.Entry*float64(open.Qty)) * 2
+			out = append(out, *open)
+			open = nil
+		}
 	}
 	return out
 }
@@ -686,11 +694,12 @@ func (w *Watcher) ObserveBars(bars []Bar) {
 	var series []overnightDay
 	for i := 1; i < len(order); i++ {
 		prev, cur := byDay[order[i-1]], byDay[order[i]]
-		// 相邻两日都必须是完整 26 根 bar；间隔上限 6 天（感恩节等半日 + 周末会到 5 天）。
-		if prev.count != 26 || cur.count != 26 {
+		if prev.count != 26 || cur.count != 26 || sessions[order[i-1]] != "16:00" || sessions[order[i]] != "16:00" ||
+			!prev.last.Equal(at(order[i-1], "16:00")) || !cur.first.Equal(at(order[i], "09:45")) || !cur.last.Equal(at(order[i], "16:00")) {
 			continue
 		}
-		if cur.last.Sub(prev.last) > 144*time.Hour {
+		cashOpen, err := nextOpen(prev.last)
+		if err != nil || dayKey(cashOpen) != order[i] {
 			continue
 		}
 		series = append(series, overnightDay{
@@ -705,7 +714,12 @@ func (w *Watcher) ObserveBars(bars []Bar) {
 	w.mu.Lock()
 	merged := map[string]overnightDay{}
 	for _, r := range w.overnight {
-		merged[r.Day] = r
+		// Replace the fully observable part of the window, including invalid
+		// pairs. Preserve earlier rows and the current unfinished session.
+		lastDay := order[len(order)-1]
+		if r.Day <= order[0] || r.Day > lastDay || (r.Day == lastDay && byDay[lastDay].last.Format("15:04") != "16:00") {
+			merged[r.Day] = r
+		}
 	}
 	for _, r := range series {
 		merged[r.Day] = r
