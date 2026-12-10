@@ -22,19 +22,19 @@ and cannot open new positions.
 **此前本条测错了账户。** Python SDK 的 `OpenSecTradeContext` 只能看到证券账户，
 看不到期货账户；必须用 **`OpenFutureTradeContext`**。期货账户实测为：
 
-| 账户 | ID | 环境 | 资金 |
-|---|---|---|---|
-| 期货真实 | 281756476471301405 | REAL | **$0** |
-| 期货模拟（US，程序在用） | 21536878 | SIMULATE | $49,795.64 |
-| 期货模拟 HK/SG/JP | 13679094 / 13679096 / 13679097 | SIMULATE | — |
-| 证券模拟（此前误测） | 13679089 | SIMULATE | STOCK_AND_OPTION，**不支持期货** |
+| 账户 | 环境 | 验证条件 |
+|---|---|---|
+| 美国期货真实账户 | REAL | 探针时空仓、未入金 |
+| 美国期货模拟账户 | SIMULATE | 用于模拟委托 |
+| HK／SG／JP 期货模拟账户 | SIMULATE | 不在美国期货验证范围 |
+| 此前误测的证券模拟账户 | SIMULATE | STOCK_AND_OPTION，无法测试美国期货 |
 
 ### 实测矩阵
 
 | 通道 | STOP+DAY | STOP+GTC | STOP_LIMIT+GTC | LIMIT+GTC | MARKET+GTC |
 |---|---|---|---|---|---|
-| **US 期货模拟 21536878** | ❌ 美国市场期货不支持止损市价单 | ❌ 模拟交易不支持多日有效订单 | ❌ 同左 | ❌ 同左 | ❌ 同左 |
-| **期货真实 281756476471301405** | ✅ 受理 | ✅ **受理，`time_in_force` 正确记录为 GTC** | ✅ 受理 | 未测 | 未测 |
+| **US 期货模拟** | ❌ 美国市场期货不支持止损市价单 | ❌ 模拟交易不支持多日有效订单 | ❌ 同左 | ❌ 同左 | ❌ 同左 |
+| **期货真实** | ✅ 受理 | ✅ **受理，`time_in_force` 正确记录为 GTC** | ✅ 受理 | 未测 | 未测 |
 
 ### 结论修正
 
@@ -53,15 +53,9 @@ and cannot open new positions.
 - 监管限制（errcode 108100188）针对**开仓**；保护性 SELL 止损属于**平仓**，预期不被拦，
   但需在持仓状态下实测确认。
 
-### 复现要点
+### 验证说明
 
-```python
-from futu import OpenFutureTradeContext
-trd = OpenFutureTradeContext(host='127.0.0.1', port=11112, security_firm=SecurityFirm.FUTUSECURITIES)
-trd.place_order(price=0.0, qty=1, code="US.MNQ2612", trd_side=TrdSide.SELL,
-                order_type=OrderType.STOP, trd_env=TrdEnv.REAL, acc_id=281756476471301405,
-                aux_price=20010.0, time_in_force=TimeInForce.GTC)
-```
+用 SDK 的 `OpenFutureTradeContext` 确认账户类别和环境，再对照 [券商保护验收](BROKER_VERIFICATION.md) 的受理、跨日状态、夜盘触发及只减仓证据。上述记录仅观察到申请受理及撤单，未观察到送达交易所或触发。
 
 ## 3. 保证金远高于早先假设
 

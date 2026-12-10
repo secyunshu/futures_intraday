@@ -24,14 +24,9 @@
 
 ## 复现方式
 
-```bash
-source /Users/yunshu/project/venv/bin/activate
-python data/futu_app.py test            # 冒烟：确认 OpenAPIHost 可达
-python research/trend_lab/run_combined.py   # 组合策略回测（Backtrader 原生账户）
-```
+最新标准的 2020–2026 完整账户、QQQ 对照、数据指纹与输入导出见 [复现指南](../research/v11_replay/README.md)。其中 `--demo` 使用合成行情。上表是早期研究档案，其中 MNQ 主文件止于 12 月 2 日，最新复算需要补齐到 12 月 9 日。同一文件名的主连数据可能随数据商修订。
 
-回测一律使用 **Backtrader 原生 broker / 订单 / 分析器**，自写向量化代码只用于前置诊断，
-不作为最终收益结论（见仓库根 `README.md` 与项目约定）。
+旧版 `run_combined.py` 只用于追溯历史实验。绩效复算使用 Backtrader 原生账户。
 
 ## 数据门禁
 

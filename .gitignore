@@ -31,3 +31,7 @@ __pycache__/
 /mnq-v11/bin/
 /mnq-v11/runtime/
 /mnq-v11/mnqv11
+/.venv/
+/research/v11_replay/work/
+.mypy_cache/
+.ruff_cache/

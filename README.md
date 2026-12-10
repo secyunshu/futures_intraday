@@ -2,10 +2,27 @@
 
 MNQ（微型纳斯达克100）15 分钟趋势跟踪的**数据 / 回测 / 模拟盘**一体化项目。
 
-> **准备复核？先读 [复核指南](REVIEW_GUIDE.md)** —— 它给出阅读顺序、结论与证据对照、以及"当前判定是 WEAK_EVIDENCE / PAPER_ONLY"的原因。
+**MNQ v1.1** 使用 15 分钟 ORB60 与结构突破信号，每天至多开一次多仓。采用结构止损，未触发止损时于下一 NYSE 交易日美东 09:30 退出。开仓按最高 3.5× 名义杠杆及 50% 初始保证金和佣金预算动态定仓，策略无固定手数上限。研究状态为 `WEAK_EVIDENCE / PAPER_ONLY`。
 
-**当前标准是 v1.1**。Go 模拟程序按最高 3.5× 名义杠杆、最多 50% 入场保证金预算动态入场，策略无固定手数上限。 [策略规则](docs/trend_lab/RULES_COMBO.md#6-标准入场风控) · [Go 模拟盘](mnq-v11/README.md) · [动态定仓验收](mnq-v11/DYNAMIC_ENTRY_REVIEW.md)
-`docs/playbook.md`（v3.1）与 `live/`（Python 监控）都是**历史版本**，已被 v1.1 + Go 程序取代，`live/` 不在本仓库内。
+| 想做什么 | 入口 |
+|---|---|
+| 读策略和风控 | [规则说明书](docs/trend_lab/RULES_COMBO.md) |
+| 看 2020–2026 对 QQQ 回测 | [逐年结果与压力测试](research/v11_replay/RESULTS.md) |
+| 在自己电脑复算 | [复现指南](research/v11_replay/README.md) |
+| 查看模拟程序 | [Go 模拟盘与验收](mnq-v11/README.md) |
+
+### 无账号快速体验
+
+使用 Python 3.14。在仓库根目录运行：
+
+```sh
+python -m pip install -r research/v11_replay/requirements.txt
+python research/v11_replay/replay.py --demo
+```
+
+示例使用合成价格，约 10 个交易日，写出成交和日净值。完整历史复跑使用自己获授权的 MNQ 和 QQQ 输入。 [复现步骤与输入指纹](research/v11_replay/README.md)
+
+`docs/playbook.md`（v3.1）及早期日内策略报告为历史研究。 [历史审查导航](REVIEW_GUIDE.md)
 
 ## 数据源
 富途桌面端 OpenAPIHost（走 App 行情权限，不依赖截图）：
@@ -53,7 +70,7 @@ fills.jsonl    成交与滑点记录（有成交后生成）
 service.ndjson 事件流
 ```
 
-研究侧重跑方式见 `data/DATA.md`。
+研究侧最新重跑方式见 [复现指南](research/v11_replay/README.md)。
 
 ## 依赖
 
