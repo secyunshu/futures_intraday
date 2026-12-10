@@ -17,22 +17,51 @@ and cannot open new positions.
 - 影响：**当前位置用真实账户开新仓不可行**，与 GTC、策略、程序无关。
 - 账户：真实期货账户（FUTUSECURITIES，账户 ID 已脱敏），资金 0，无持仓。
 
-## 2. GTC 止损：各通道支持情况
+## 2. GTC 止损：各通道支持情况（2026-12-10 重测，结论已修正）
 
-| 通道 | 结果 | 依据 |
-|---|---|---|
-| OpenD 模拟 | ❌ 拒绝 | `模拟交易不支持多日有效订单`（止损单与市价单均如此） |
-| OpenD 真实 | 未验证 | 账户受监管限制，且程序只接受 trdEnv=0 |
-| REST 模拟 | ❌ 不支持 | 文档：`order_type` 仅 1=限价/3=市价；`time_in_force` 只读固定 DAY |
-| REST 真实 | ✅ **参数被接受** | `STOP` + `aux_price` + `time_in_force=GTC` 走到 `need_order_confirm`（购买力不足），未报 TIF 不支持；同参数下 DAY 与 GTC 返回一致 |
+**此前本条测错了账户。** Python SDK 的 `OpenSecTradeContext` 只能看到证券账户，
+看不到期货账户；必须用 **`OpenFutureTradeContext`**。期货账户实测为：
 
-结论：**REST 真实通道在参数层支持美期 GTC 止损**；但"挂单真实生效并跨日保留"仍需入金后确认下单才能验证。程序当前只发 `orderMarket + timeInForce=0(DAY)`，未使用该能力。
+| 账户 | ID | 环境 | 资金 |
+|---|---|---|---|
+| 期货真实 | 281756476471301405 | REAL | **$0** |
+| 期货模拟（US，程序在用） | 21536878 | SIMULATE | $49,795.64 |
+| 期货模拟 HK/SG/JP | 13679094 / 13679096 / 13679097 | SIMULATE | — |
+| 证券模拟（此前误测） | 13679089 | SIMULATE | STOCK_AND_OPTION，**不支持期货** |
 
-**App UI 佐证（2026-12-08 19:06 截图）**：牛牛 App 的 MNQ2612 下单面板中，类型「止损限价单」的「期限」下拉提供三档——当日有效 / 指定日期前有效 / **撤前有效（GTC）**，且可选中。说明富途 App 后端接受美期止损单的 GTC 期限，与 REST 探针结论一致。
+### 实测矩阵
 
-未解的只剩一点：挂单后**是否跨交易日保留、客户端离线/重连后是否仍在**。这需要真实入金 + 合规地点下单后隔夜观察。
+| 通道 | STOP+DAY | STOP+GTC | STOP_LIMIT+GTC | LIMIT+GTC | MARKET+GTC |
+|---|---|---|---|---|---|
+| **US 期货模拟 21536878** | ❌ 美国市场期货不支持止损市价单 | ❌ 模拟交易不支持多日有效订单 | ❌ 同左 | ❌ 同左 | ❌ 同左 |
+| **期货真实 281756476471301405** | ✅ 受理 | ✅ **受理，`time_in_force` 正确记录为 GTC** | ✅ 受理 | 未测 | 未测 |
 
-注意：保护性止损建议用「止损单」（触发后市价）而非「止损限价单」，后者在跳空穿过限价时不成交。需确认切换成「止损单」后 GTC 是否仍可选。
+### 结论修正
+
+1. **不是 IP 问题。** 模拟盘的拒绝原因是两条平台限制：期货模拟**完全不支持多日有效订单**，
+   且美国期货在模拟环境**不支持 STOP / STOP_LIMIT 任何期限**（只有限价、市价可用）。
+2. **真实期货账户接受 STOP + GTC**，与早先 REST 通道的结论一致，本次由 OpenD SDK 直接复核。
+   此前"模拟盘不支持 → 无法证明 GTC"的推论**不再成立**：模拟盘根本测不了这件事。
+3. **真实 GTC 单停在 `WAITING_SUBMIT`**，观察 18 秒未推进到 `SUBMITTED`，随后已撤销。
+   最可能是**期货账户资金为 $0、无法完成保证金校验**，而非 TIF 被拒。
+4. 因此，验证 GTC 的真实阻断项是 **给期货账户入金**（当前 $0），不是 GTC 支持性，也不是 IP。
+
+### 仍需入金后才能验证的部分
+
+- 挂单是否真正进入 `SUBMITTED` 并在**跨交易日**保留；
+- 客户端离线 / 重连后券商侧是否继续监控；
+- 监管限制（errcode 108100188）针对**开仓**；保护性 SELL 止损属于**平仓**，预期不被拦，
+  但需在持仓状态下实测确认。
+
+### 复现要点
+
+```python
+from futu import OpenFutureTradeContext
+trd = OpenFutureTradeContext(host='127.0.0.1', port=11112, security_firm=SecurityFirm.FUTUSECURITIES)
+trd.place_order(price=0.0, qty=1, code="US.MNQ2612", trd_side=TrdSide.SELL,
+                order_type=OrderType.STOP, trd_env=TrdEnv.REAL, acc_id=281756476471301405,
+                aux_price=20010.0, time_in_force=TimeInForce.GTC)
+```
 
 ## 3. 保证金远高于早先假设
 
