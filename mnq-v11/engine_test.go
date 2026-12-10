@@ -34,7 +34,7 @@ func (b *testBroker) Cancel(string) error {
 
 func newTestEngine(t *testing.T, b *testBroker) *Engine {
 	t.Helper()
-	return &Engine{Broker: b, Store: filepath.Join(t.TempDir(), "state.json"), Emit: func(string, any) {},
+	return &Engine{Broker: b, Store: filepath.Join(t.TempDir(), "state.json"), Emit: func(string, any) {}, EntryQty: 1,
 		State: State{Account: "test", Contract: "US.MNQ2612"}}
 }
 

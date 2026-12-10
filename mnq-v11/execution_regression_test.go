@@ -14,6 +14,10 @@ import (
 
 // An in-memory pipe supplies protocol replies to the unmodified adapter.
 func probeWire(t *testing.T, replies ...string) *OpenD {
+	return probeWireInspect(t, nil, replies...)
+}
+
+func probeWireInspect(t *testing.T, inspect func(uint32, []byte), replies ...string) *OpenD {
 	t.Helper()
 	a, b := net.Pipe()
 	t.Cleanup(func() { a.Close(); b.Close() })
@@ -23,9 +27,12 @@ func probeWire(t *testing.T, replies ...string) *OpenD {
 			if _, err := io.ReadFull(b, h); err != nil {
 				return
 			}
-			n := binary.LittleEndian.Uint32(h[12:16])
-			if _, err := io.CopyN(io.Discard, b, int64(n)); err != nil {
+			request := make([]byte, binary.LittleEndian.Uint32(h[12:16]))
+			if _, err := io.ReadFull(b, request); err != nil {
 				return
+			}
+			if inspect != nil {
+				inspect(binary.LittleEndian.Uint32(h[2:6]), request)
 			}
 			body := []byte(reply)
 			binary.LittleEndian.PutUint32(h[12:16], uint32(len(body)))

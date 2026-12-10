@@ -72,11 +72,11 @@ func parse() (Options, error) {
 	f.StringVar(&opts.EntryUntil, "entry-until", "2026-12-10", "last entry date in New York")
 	f.StringVar(&opts.OpenD, "opend", "127.0.0.1:11112", "loopback OpenD TCP address")
 	f.StringVar(&opts.App, "app", appCLI, "Futu desktop app CLI path")
-	f.IntVar(&opts.Contracts, "contracts", 1, "fixed quantity for paper entries")
 	f.StringVar(&rollTo, "roll-to", "", "next quarterly MNQ contract")
 	f.StringVar(&rollOn, "roll-on", "", "official CME roll date in New York")
 	f.BoolVar(&opts.Paper, "paper", false, "enable orders on verified US futures paper account")
 	if opts.Mode == "protection-plan" {
+		f.IntVar(&opts.Contracts, "contracts", 1, "quantity for the offline protection preview")
 		f.StringVar(&opts.PositionID, "position-id", "", "existing broker position ID for offline preview")
 		f.Float64Var(&opts.StopPrice, "stop-price", 0, "tick-aligned fixed stop for offline preview")
 	}
@@ -85,7 +85,7 @@ func parse() (Options, error) {
 		return opts, err
 	}
 	if f.NArg() != 0 || !validContract(opts.Contract) || opts.ProfitR < 0 || math.IsNaN(opts.ProfitR) ||
-		math.IsInf(opts.ProfitR, 0) || opts.ProfitR > 100 || opts.Contracts < 1 || opts.Contracts > maxPaperContracts {
+		math.IsInf(opts.ProfitR, 0) || opts.ProfitR > 100 {
 		return opts, errors.New("invalid arguments, contract or profit target")
 	}
 	if opts.Mode == "protection-plan" {
@@ -246,19 +246,20 @@ func setupEngine(o Options, broker *OpenD, path string, watcher *Watcher) (*Engi
 	if s.Account != broker.Expected || (s.Contract != o.Contract && !rolled) {
 		return nil, errors.New("state is pinned to a different account or contract")
 	}
-	if s.RepairShort < 0 || s.RepairShort > maxPaperContracts || (s.RepairShort != 0 && s.Position != nil) ||
-		(s.Position != nil && (!positive(s.Position.Stop) || s.Position.Opened.IsZero() || s.Position.Qty < 0 ||
-			s.Position.Qty > maxPaperContracts ||
+	if (s.RepairShort != 0 && (!validWireQty(float64(s.RepairShort)) || s.Position != nil)) ||
+		(s.Position != nil && (!positive(s.Position.Stop) || s.Position.Opened.IsZero() || !validWireQty(float64(quantity(s.Position.Qty))) ||
 			s.Position.ExitAt.IsZero())) ||
-		(s.Pending != nil && (s.Pending.Remark == "" || s.Pending.Since.IsZero() || s.Pending.Qty < 0 ||
-			s.Pending.Qty > maxPaperContracts ||
+		(s.Pending != nil && (s.Pending.Remark == "" || s.Pending.Since.IsZero() || !validWireQty(float64(quantity(s.Pending.Qty))) ||
 			(s.Pending.Side != sideBuy && s.Pending.Side != sideSell))) {
 		return nil, errors.New("managed state contains incomplete order or protection data")
 	}
 	if !o.Paper && (s.Pending != nil || s.Position != nil || s.RepairShort != 0) {
 		return nil, errors.New("existing paper orders or positions require --paper for management")
 	}
-	e := &Engine{Broker: broker, Store: path, State: s, EntryQty: o.Contracts, Watch: watcher}
+	e := &Engine{Broker: broker, Store: path, State: s, Watch: watcher}
+	if o.Mode == "run" {
+		e.EntryBudget = broker.paperEntryBudget
+	}
 	e.Emit = func(name string, value any) {
 		emit("info", name, e.State.Contract, value)
 		if watcher != nil {
@@ -299,15 +300,25 @@ func doctor(a App, b *OpenD) error {
 	if err != nil {
 		return err
 	}
-	usd, err := b.usdEquity()
-	if err != nil || math.IsNaN(usd) || math.IsInf(usd, 0) {
-		return fmt.Errorf("USD equity preflight failed: %v", err)
+	budget, err := b.paperEntryBudget(t.Price)
+	if err != nil {
+		return fmt.Errorf("dynamic entry budget preflight failed: %w", err)
+	}
+	if _, err = fresh([]Tick{t}, time.Now()); err != nil {
+		return fmt.Errorf("dynamic entry quote aged during preflight: %w", err)
+	}
+	plan, err := planEntry(t, budget)
+	if err != nil {
+		return err
+	}
+	if plan.Qty == 0 {
+		return errors.New("entry budget preflight does not permit one MNQ contract")
 	}
 	emit("info", "doctor_pass", a.Contract, map[string]any{
 		"account_kind": "US_FUTURES_SIMULATE", "positions": snap.Position, "orders": len(snap.Orders),
 		"bars": len(bars), "last_bar": bars[len(bars)-1].End, "last_tick": t,
 		"next_cash_open": nextOpenText(time.Now()), "native_protection": false,
-		"usd_equity_available": true,
+		"entry_sizing": plan,
 	})
 	return nil
 }
@@ -390,8 +401,6 @@ type Monitor struct {
 	recoveredEntry bool
 }
 
-const maxPaperContracts = 10
-
 func (m *Monitor) tick(a App) ([]Tick, error) {
 	ticks, err := a.Ticks()
 	if err != nil && time.Since(m.lastSub) >= 15*time.Second {
@@ -432,7 +441,8 @@ func loop(ctx context.Context, o Options, e *Engine, a App, b *OpenD) error {
 		m.recoveredEntry = true
 	}
 	emit("info", "started", o.Contract, map[string]any{
-		"paper_orders": o.Paper, "quantity": quantity(o.Contracts), "entry_until": o.EntryUntil,
+		"paper_orders": o.Paper, "entry_leverage_limit": entryLeverageLimit,
+		"entry_margin_budget": entryMarginBudget, "entry_until": o.EntryUntil,
 		"take_profit_r": o.ProfitR, "native_stop": false, "roll": o.Roll,
 	})
 	var lastStatus, lastError string
@@ -639,9 +649,16 @@ func (m *Monitor) cycle(o Options, e *Engine, a App, now time.Time) (string, boo
 	if !entryBar(now).Equal(end) {
 		return "entry_window_expired", false, errEntryWindowExpired
 	}
+	e.EntryQuote = func() (Tick, error) {
+		_, tick, err := m.tape.read(false)
+		return tick, err
+	}
 	err = e.enterBefore(d.Rule, d.Stop, o.ProfitR, now, end.Add(15*time.Second))
 	if errors.Is(err, errEntryWindowExpired) {
 		return "entry_window_expired", false, err
+	}
+	if errors.Is(err, errEntryRisk) {
+		return "entry_risk_blocked", false, err
 	}
 	return "opening", false, err
 }

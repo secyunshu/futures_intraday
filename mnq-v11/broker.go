@@ -20,6 +20,7 @@ const (
 	usPaperFutures   = 11
 	futuresAccount   = 3
 	futuresCategory  = 2
+	usTradeSecMarket = 2
 	orderMarket      = 2
 	sideBuy          = 1
 	sideSell         = 2
@@ -36,7 +37,8 @@ type wireOrder struct {
 	Code      string
 	Side      int `json:"trdSide"`
 	Remark    string
-	Status    int     `json:"orderStatus"`
+	Status    int `json:"orderStatus"`
+	Qty       *float64
 	FillQty   float64 `json:"fillQty"`
 	FillPrice float64 `json:"fillAvgPrice"`
 	Updated   float64 `json:"updateTimestamp"`
@@ -52,7 +54,7 @@ func (o wireOrder) local() BrokerOrder {
 	if o.Updated > 0 {
 		updated = time.UnixMilli(int64(o.Updated * 1000))
 	}
-	return BrokerOrder{ID: o.ID, Remark: o.Remark, Side: o.Side, Status: o.Status,
+	return BrokerOrder{ID: o.ID, Remark: o.Remark, Side: o.Side, Status: o.Status, Qty: o.Qty,
 		FillQty: o.FillQty, FillPrice: o.FillPrice, Updated: updated}
 }
 
@@ -273,15 +275,14 @@ func (b *OpenD) snapshot(force bool) (BrokerSnapshot, error) {
 			continue
 		}
 		qty := math.Abs(p.Qty)
-		if p.Code != contract || p.Side == nil || qty < 1 || qty > maxPaperContracts ||
-			qty != math.Trunc(qty) || state.Position.Qty != 0 {
+		if p.Code != contract || p.Side == nil || !validWireQty(qty) || state.Position.Qty != 0 {
 			return state, fmt.Errorf("unexpected MNQ position in paper account: %s quantity %g", p.Code, qty)
 		}
-		if *p.Side == 1 && math.Abs(p.Sellable) <= qty {
+		if *p.Side == 1 && math.Abs(p.Sellable) <= qty && math.Trunc(p.Sellable) == p.Sellable {
 			state.Position = BrokerPosition{Qty: -qty}
 			continue
 		}
-		if *p.Side != 0 || p.Qty < 0 || !(p.Sellable >= 0 && p.Sellable <= qty) {
+		if *p.Side != 0 || p.Qty < 0 || !(p.Sellable >= 0 && p.Sellable <= qty) || math.Trunc(p.Sellable) != p.Sellable {
 			return state, fmt.Errorf("invalid MNQ position direction or available quantity for %s", p.Code)
 		}
 		cost := p.Avg
@@ -362,8 +363,8 @@ func (b *OpenD) packetID() map[string]any {
 }
 
 func (b *OpenD) Place(i Intent) (string, error) {
-	lot := quantity(i.Qty)
-	if (i.Side != sideBuy && i.Side != sideSell) || lot < 1 || lot > maxPaperContracts {
+	lot := i.Qty
+	if (i.Side != sideBuy && i.Side != sideSell) || !validWireQty(float64(lot)) {
 		return "", unsentOrder{fmt.Errorf("invalid paper order side or quantity")}
 	}
 	if err := b.Connect(); err != nil {
@@ -378,7 +379,7 @@ func (b *OpenD) Place(i Intent) (string, error) {
 	}
 	err := b.request(2202, map[string]any{
 		"packetID": b.packetID(), "header": b.header, "trdSide": i.Side, "orderType": orderMarket,
-		"code": strings.TrimPrefix(b.Contract, "US."), "qty": lot, "price": 0, "secMarket": 2,
+		"code": strings.TrimPrefix(b.Contract, "US."), "qty": lot, "price": 0, "secMarket": usTradeSecMarket,
 		"timeInForce": 0, "remark": i.Remark,
 	}, &reply)
 	var remote remoteError

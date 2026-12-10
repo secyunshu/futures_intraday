@@ -4,7 +4,7 @@ MNQ（微型纳斯达克100）15 分钟趋势跟踪的**数据 / 回测 / 模拟
 
 > **准备复核？先读 [复核指南](REVIEW_GUIDE.md)** —— 它给出阅读顺序、结论与证据对照、以及"当前判定是 WEAK_EVIDENCE / PAPER_ONLY"的原因。
 
-**当前标准是 v1.1**。标准入场规则为最高 3.5× 名义杠杆、最多 50% 入场保证金预算、策略无固定手数上限。现有 Go 模拟程序按固定手数开仓。 [策略规则](docs/trend_lab/RULES_COMBO.md#6-标准入场风控) · [Go 模拟盘](mnq-v11/README.md) · [部署快照](mnq-v11/SNAPSHOT.md)
+**当前标准是 v1.1**。Go 模拟程序按最高 3.5× 名义杠杆、最多 50% 入场保证金预算动态入场，策略无固定手数上限。 [策略规则](docs/trend_lab/RULES_COMBO.md#6-标准入场风控) · [Go 模拟盘](mnq-v11/README.md) · [动态定仓验收](mnq-v11/DYNAMIC_ENTRY_REVIEW.md)
 `docs/playbook.md`（v3.1）与 `live/`（Python 监控）都是**历史版本**，已被 v1.1 + Go 程序取代，`live/` 不在本仓库内。
 
 ## 数据源
@@ -28,19 +28,19 @@ mnq-v11/    Go 模拟盘程序（当前标准实现）+ 设计/复核/风控文�
 - 回测一律用 Backtrader 原生 broker / 订单 / 分析器（见项目根 AGENTS.md）
 - 自写向量化代码只用于数据门禁与参数预筛，**不得作为最终收益结论**
 
-## 运行（Go 固定手数模拟盘）
+## 运行（Go 动态定仓模拟盘）
 
 ```bash
 cd mnq-v11
 go build -trimpath -o bin/mnq-v11 .
-go test -race ./...                                  # 45 项测试
+go test -race ./...
 ./bin/mnq-v11 status --dir runtime                   # 状态 + §9 指标
 ./bin/mnq-v11 run --paper --dir runtime \
-    --contract US.MNQ2612 --entry-until 2026-12-10 --contracts 3 \
+    --contract US.MNQ2612 --entry-until 2026-12-10 \
     --roll-to US.MNQ2703 --roll-on 2026-12-14
 ```
 
-运行部署口径：**$50k / 3 手 ≈ 3.29×**；前向观察 2 周，观察指标与判定见 [FORWARD_PROTOCOL.md](mnq-v11/FORWARD_PROTOCOL.md)。
+动态版的前向观察从有效启动开始计时，观察指标与判定见 [FORWARD_PROTOCOL.md](mnq-v11/FORWARD_PROTOCOL.md)。
 
 状态与监控输出（均不入库，在 `mnq-v11/runtime/`）：
 

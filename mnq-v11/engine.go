@@ -22,6 +22,7 @@ type BrokerOrder struct {
 	Remark    string    `json:"remark"`
 	Side      int       `json:"side"`
 	Status    int       `json:"status"`
+	Qty       *float64  `json:"requested_quantity,omitempty"`
 	FillQty   float64   `json:"fill_quantity"`
 	FillPrice float64   `json:"fill_price"`
 	Updated   time.Time `json:"updated"`
@@ -62,7 +63,8 @@ type Intent struct {
 	Since   time.Time `json:"since"`
 	Qty     int       `json:"quantity,omitempty"`
 	// Ref is the quote the order was sent against; used only for slippage stats.
-	Ref float64 `json:"ref,omitempty"`
+	Ref       float64    `json:"ref,omitempty"`
+	EntryRisk *EntryPlan `json:"entry_risk,omitempty"`
 }
 
 type PositionState struct {
@@ -90,11 +92,13 @@ type State struct {
 }
 
 type Engine struct {
-	Broker   Broker
-	Store    string
-	State    State
-	Emit     func(string, any)
-	EntryQty int
+	Broker      Broker
+	Store       string
+	State       State
+	Emit        func(string, any)
+	EntryQty    int
+	EntryBudget func(float64) (EntryBudget, error)
+	EntryQuote  func() (Tick, error)
 	// Quote is the latest tick price, recorded for slippage monitoring only.
 	Quote float64
 	// Watch records section-9 metrics; nil in tests and non-trading modes.
@@ -257,6 +261,16 @@ func (e *Engine) reconcile(now time.Time, fresh bool) (BrokerSnapshot, error) {
 	if o.ID == "" || (p.ID != "" && p.ID != o.ID) || (o.Side != 0 && o.Side != p.Side) {
 		return snap, errors.New("ambiguous historical order identity")
 	}
+	requested := quantity(p.Qty)
+	if o.Qty != nil && *o.Qty != float64(requested) {
+		return snap, fmt.Errorf("broker order quantity %g disagrees with journal quantity %d", *o.Qty, requested)
+	}
+	if o.Status == 24 {
+		o.FillQty = 0 // Rolled-back fills do not change the net position.
+	}
+	if o.FillQty < 0 || o.FillQty > float64(requested) || math.Trunc(o.FillQty) != o.FillQty {
+		return snap, fmt.Errorf("unexpected paper fill quantity %g", o.FillQty)
+	}
 	if !terminal(o.Status) {
 		cancelForExit := p.Side == sideBuy && e.State.Position != nil && e.State.Position.Reason != ""
 		if (now.Sub(p.Since) > 15*time.Second || cancelForExit) && now.Sub(e.lastCancel) >= 6*time.Second &&
@@ -268,13 +282,6 @@ func (e *Engine) reconcile(now time.Time, fresh bool) (BrokerSnapshot, error) {
 			e.Emit("cancel_requested", o)
 		}
 		return snap, nil
-	}
-	if o.Status == 24 {
-		o.FillQty = 0 // Rolled-back fills do not change the net position.
-	}
-	requested := quantity(p.Qty)
-	if o.FillQty < 0 || o.FillQty > float64(requested) || math.Trunc(o.FillQty) != o.FillQty {
-		return snap, fmt.Errorf("unexpected paper fill quantity %g", o.FillQty)
 	}
 	if o.FillQty > 0 && !positive(o.FillPrice) {
 		return snap, errors.New("filled order lacks its execution price")
@@ -298,12 +305,15 @@ func (e *Engine) reconcile(now time.Time, fresh bool) (BrokerSnapshot, error) {
 			next.Position = entryPosition(*p, int(o.FillQty), o.FillPrice, firstFillTime(*p, o, now), now, next.Position)
 		}
 	} else {
+		if next.Position == nil || requested != quantity(next.Position.Qty) {
+			return snap, errors.New("terminal sell disagrees with the managed position quantity")
+		}
 		remaining := requested - int(o.FillQty)
-		if next.Position != nil && snap.Position.Qty < 0 && -snap.Position.Qty <= o.FillQty {
+		if snap.Position.Qty < 0 && -snap.Position.Qty <= o.FillQty {
 			// Only a reconciled, strategy-owned exit can authorize short repair.
 			next.Position = nil
 			next.RepairShort = int(-snap.Position.Qty)
-		} else if next.Position == nil || snap.Position.Qty != float64(remaining) {
+		} else if snap.Position.Qty != float64(remaining) {
 			return snap, errors.New("terminal sell and observed paper quantity disagree")
 		} else if remaining == 0 {
 			next.Position = nil
@@ -319,6 +329,17 @@ func (e *Engine) reconcile(now time.Time, fresh bool) (BrokerSnapshot, error) {
 	}
 	e.Emit("order_terminal", map[string]any{"intent": *p, "order": o, "managed_position": next.Position,
 		"exit_overshot": p.Side == sideSell && next.RepairShort != 0})
+	if p.EntryRisk != nil && p.Side == sideBuy && o.FillQty > 0 {
+		plan := p.EntryRisk
+		entryFees := plan.FeePerLot * o.FillQty
+		equity := plan.Equity - entryFees
+		if positive(equity) {
+			leverage := o.FillQty * mnqMultiplier * o.FillPrice / equity
+			e.Emit("entry_risk_fill", map[string]any{"quantity": o.FillQty, "fill_price": o.FillPrice,
+				"estimated_fill_leverage": leverage, "opening_leverage_limit_exceeded": leverage > entryLeverageLimit,
+				"estimated_margin_and_fee_share": (o.FillQty*plan.InitialMargin + entryFees) / plan.Equity})
+		}
+	}
 	return snap, nil
 }
 
@@ -392,6 +413,7 @@ func (e *Engine) Enter(rule string, stop, profitR float64, now time.Time) error 
 var errEntryWindowExpired = errors.New("entry window expired before order submission")
 
 func (e *Engine) enterBefore(rule string, stop, profitR float64, now, deadline time.Time) error {
+	started := time.Now()
 	if e.State.Pending != nil || e.State.Position != nil || e.State.LastDay == dayKey(now) ||
 		!positive(stop) || profitR < 0 || math.IsNaN(profitR) || math.IsInf(profitR, 0) {
 		return errors.New("entry blocked by position, daily limit, pending order or invalid risk")
@@ -406,11 +428,25 @@ func (e *Engine) enterBefore(rule string, stop, profitR float64, now, deadline t
 	if err != nil {
 		return err
 	}
-	lot := quantity(e.EntryQty)
+	lot := e.EntryQty
+	ref := e.Quote
+	var risk *EntryPlan
 	if rule == "smoke" {
 		lot = 1
+	} else if e.EntryBudget != nil {
+		plan, planErr := e.dynamicEntryPlan(now.Add(time.Since(started)))
+		if !deadline.IsZero() && time.Now().After(deadline) {
+			return errEntryWindowExpired
+		}
+		if planErr != nil {
+			return fmt.Errorf("%w: %w", errEntryRisk, planErr)
+		}
+		lot, ref, risk = plan.Qty, plan.Quote.Price, &plan
 	}
-	intent := Intent{Side: sideBuy, Rule: rule, Stop: stop, ProfitR: profitR, ExitAt: exitAt, Since: now, Qty: lot, Ref: e.Quote}
+	if !validWireQty(float64(lot)) {
+		return fmt.Errorf("%w: no valid entry quantity", errEntryRisk)
+	}
+	intent := Intent{Side: sideBuy, Rule: rule, Stop: stop, ProfitR: profitR, ExitAt: exitAt, Since: now, Qty: lot, Ref: ref, EntryRisk: risk}
 	next := e.State
 	next.LastDay = dayKey(now)
 	return e.submit(next, intent, deadline)
@@ -494,10 +530,10 @@ const shortFixPrefix = "mnq11-fix-"
 
 // fixShort journals the correction separately from strategy-entry accounting.
 func (e *Engine) fixShort(pos BrokerPosition, now time.Time) error {
-	qty := int(math.Abs(pos.Qty))
-	if qty <= 0 || qty > maxPaperContracts || math.Trunc(pos.Qty) != pos.Qty {
+	if !validWireQty(-pos.Qty) {
 		return fmt.Errorf("short quantity %g is outside the automated paper repair bounds", pos.Qty)
 	}
+	qty := int(-pos.Qty)
 	// Emit at most once per cooldown: reconcile runs about once a second and an
 	// unthrottled event would flood the journal while the fix is working.
 	if now.Sub(e.lastShortFix) < 30*time.Second {
