@@ -40,3 +40,10 @@ Go 运行无第三方模块。sessions.csv 嵌入 2025 年第四季度至 2027 �
 **组合回撤熔断已按所有者决定移除**（理由与数据见 [风控复核](RISK_REVIEW.md)）。风险控制依赖：结构止损、手数选择，以及 §9 淘汰标准的只读监控（见 [§9 监控](MONITORING.md)：滑点、滚动 6 月 Sharpe、年笔数、单笔亏损、SPY 对比，写入 runtime/watch.json 与 health.json）。`protection-plan` 只生成带指定持仓 ID 的富途 Web REST 候选请求预览，供后续核对。
 
 [LaunchAgent 模板](deploy/local.trades.mnq-v11-paper.plist) 使用动态入场，保留原合约与换月日期。迁移时将 `__MNQ_V11_DIR__` 替换为程序目录的绝对路径，启用前先核对合约日期、券商仓位及本地状态。
+
+## 趋势闸门（v1.2 候选，2026-12-11 实现）
+
+- 默认开启：`run --paper` 会先算 MNQ 主连日线 SMA200（换月复权，PIT），**向下则不开新仓**，已有持仓的止损/次日 09:30 出场不变。可用 `--trend-gate=false` 显式关闭（仅用于对照/回滚）。
+- 附加文件：`runtime/trend_gate.json`（每日闸门状态）；`health.json.trend_gate` 包含 `up/close/sma200/bars/as_of/error`。
+- `doctor` 会同时检查闸门可计算性（日线拉取 + SMA200 + 状态）；不可计算时按 DOWN 处理且预检失败。
+- 规格与预登记：`docs/trend_lab/RULES_TREND_GATE.md`、`research/trend_direction_20261211/FORWARD_PROTOCOL.md`。

@@ -73,3 +73,13 @@
   3. 账户与手动交易隔离；
   4. 预登记的前瞻观察开始并记录起点（见 [FORWARD_PROTOCOL.md](../research/trend_direction_20261211/FORWARD_PROTOCOL.md)）。
 - 任何参数或口径修改 = 新的候选版本，需重新预登记，不能在观察期内调整。
+
+## 6. 实现状态（2026-12-11，Go 模拟盘）
+
+- **代码**（`mnq-v11/`）：
+  - `gate.go`：`roll_gaps.csv`（内嵌，17 次换月超额缺口）、`RTHDailyCloses()`（15m 主连历史分页 → 每 session 16:00 收盘）、`computeGate()`（PIT、SMA200、相等/缺失→DOWN）、`trendGate`（每个 session 缓存一次，失败 10 分钟重试）。
+  - `main.go`：新增 `--trend-gate`（默认 true，可显式关闭）；每次循环刷新闸门；`health.json` 新增 `trend_gate` 字段；`doctor` 预检包含闸门可计算性；闸门只拦新开多（`trend_gate_blocked`），不动已有持仓/止损/出场。
+- **验证**：`go vet`、`go test -race`（含 7 项闸门单测）全部通过；`doctor` 通过：
+  `up=false, close=26,003.5, sma200=28,658.26, bars=227, as_of=2026-12-10`。
+- **已知口径偏差**：实盘闸门只使用"存在 16:00 收盘的完整 session"（227 根），而回测 d200 的日线序列还包含 8 个 CME 假日短时段/半日市的收盘，导致 SMA200 相差约 93 点（0.3%）。当前闸门状态（DOWN）在两种口径下一致；如需逐点同口径，应在回测端改用同一 session 过滤后复算（待办）。
+- **启动条件**：账户平仓、无工作委托、15m 与日线行情预热、闸门状态与独立重算一致。当前为 `US.MNQ2612` 开仓截止后的空窗，计划 **2026-12-14 09:00 ET 换月至 US.MNQ2703 后启动**并记录观察起点。

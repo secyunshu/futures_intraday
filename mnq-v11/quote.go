@@ -65,6 +65,34 @@ func (a App) request(out any, args ...string) error {
 	return json.Unmarshal(line, out)
 }
 
+// requestHistory runs a history call. Unlike request(), the contract is passed
+// explicitly inside the arguments (--symbol) instead of being appended.
+func (a App) requestHistory(out any, args ...string) error {
+	timeout := a.Timeout
+	if timeout <= 0 {
+		timeout = 8 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	c := exec.CommandContext(ctx, a.Path, args...)
+	buf, err := c.CombinedOutput()
+	if err != nil && len(bytes.TrimSpace(buf)) == 0 {
+		return fmt.Errorf("app %s: %w", args[0], err)
+	}
+	line := bytes.TrimSpace(buf)
+	if i := bytes.LastIndexByte(line, '\n'); i >= 0 {
+		line = line[i+1:]
+	}
+	var ack struct{ Error string }
+	if err = json.Unmarshal(line, &ack); err != nil {
+		return fmt.Errorf("app %s invalid response: %w", args[0], err)
+	}
+	if ack.Error != "" {
+		return fmt.Errorf("app %s: %s", args[0], ack.Error)
+	}
+	return json.Unmarshal(line, out)
+}
+
 func (a App) Subscribe() error {
 	var ack struct{}
 	return a.request(&ack, "subscribe", "--sub-type-list", "basic,kl_15min,ticker", "--is-sub-or-un-sub")

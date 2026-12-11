@@ -28,6 +28,7 @@ type Options struct {
 	Roll       RollPlan
 	PositionID string
 	StopPrice  float64
+	TrendGate  bool
 }
 
 type Event struct {
@@ -52,6 +53,7 @@ type Health struct {
 	LastTick        Tick         `json:"last_tick"`
 	Tape            string       `json:"ticker_feed"`
 	LocalProtection bool         `json:"local_protection_active"`
+	TrendGate       *gateState   `json:"trend_gate,omitempty"`
 	Watch           *WatchStatus `json:"watch,omitempty"`
 	Error           string       `json:"error,omitempty"`
 }
@@ -75,6 +77,7 @@ func parse() (Options, error) {
 	f.StringVar(&rollTo, "roll-to", "", "next quarterly MNQ contract")
 	f.StringVar(&rollOn, "roll-on", "", "official CME roll date in New York")
 	f.BoolVar(&opts.Paper, "paper", false, "enable orders on verified US futures paper account")
+	f.BoolVar(&opts.TrendGate, "trend-gate", true, "require the MNQ daily SMA200 trend gate for new entries")
 	if opts.Mode == "protection-plan" {
 		f.IntVar(&opts.Contracts, "contracts", 1, "quantity for the offline protection preview")
 		f.StringVar(&opts.PositionID, "position-id", "", "existing broker position ID for offline preview")
@@ -184,7 +187,7 @@ func execute(o Options) error {
 		return nil
 	}
 	if o.Mode == "doctor" {
-		return doctor(quote, broker)
+		return doctor(quote, broker, o.TrendGate)
 	}
 	if err := os.MkdirAll(o.Dir, 0700); err != nil {
 		return err
@@ -269,7 +272,7 @@ func setupEngine(o Options, broker *OpenD, path string, watcher *Watcher) (*Engi
 	return e, nil
 }
 
-func doctor(a App, b *OpenD) error {
+func doctor(a App, b *OpenD, trendGate bool) error {
 	snap, err := b.Snapshot()
 	if err != nil {
 		return err
@@ -314,11 +317,20 @@ func doctor(a App, b *OpenD) error {
 	if plan.Qty == 0 {
 		return errors.New("entry budget preflight does not permit one MNQ contract")
 	}
+	gateInfo := any(nil)
+	if trendGate {
+		g := newTrendGate("", a)
+		st := g.Refresh(time.Now())
+		if st.Error != "" {
+			return fmt.Errorf("trend gate preflight failed: %s", st.Error)
+		}
+		gateInfo = st
+	}
 	emit("info", "doctor_pass", a.Contract, map[string]any{
 		"account_kind": "US_FUTURES_SIMULATE", "positions": snap.Position, "orders": len(snap.Orders),
 		"bars": len(bars), "last_bar": bars[len(bars)-1].End, "last_tick": t,
 		"next_cash_open": nextOpenText(time.Now()), "native_protection": false,
-		"entry_sizing": plan,
+		"entry_sizing": plan, "trend_gate": gateInfo,
 	})
 	return nil
 }
@@ -452,6 +464,10 @@ func loop(ctx context.Context, o Options, e *Engine, a App, b *OpenD) error {
 	var watchStatus *WatchStatus
 	var watchAt time.Time
 	var equityCh <-chan equityPoint
+	var gate *trendGate
+	if o.TrendGate {
+		gate = newTrendGate(o.Dir, a)
+	}
 	if watch := e.Watch; watch != nil {
 		ch := make(chan equityPoint, 8)
 		// A separate OpenD connection keeps equity polling off the trading socket.
@@ -495,13 +511,18 @@ func loop(ctx context.Context, o Options, e *Engine, a App, b *OpenD) error {
 				m, cancelFeed = startMonitor(ctx, a)
 			}
 		}
-		status, protected, err := m.cycle(o, e, a, now)
+		var gateInfo *gateState
+		if gate != nil {
+			st := gate.Refresh(now)
+			gateInfo = &st
+		}
+		status, protected, err := m.cycle(o, e, a, now, gate)
 		if status == "entry_cutoff" && rollErr != nil {
 			status, err = "rollover_blocked", rollErr
 		}
 		h := Health{At: time.Now().In(eastern), PID: os.Getpid(), Mode: o.Mode, Status: status,
 			Contract: o.Contract, Paper: o.Paper, Pending: e.State.Pending != nil, LastTick: m.lastTick,
-			LastBar: e.State.LastBar, Tape: m.via, LocalProtection: protected, Watch: watchStatus}
+			LastBar: e.State.LastBar, Tape: m.via, LocalProtection: protected, TrendGate: gateInfo, Watch: watchStatus}
 		if e.State.Position != nil {
 			h.Position = float64(quantity(e.State.Position.Qty))
 		}
@@ -526,7 +547,11 @@ func loop(ctx context.Context, o Options, e *Engine, a App, b *OpenD) error {
 	}
 }
 
-func (m *Monitor) cycle(o Options, e *Engine, a App, now time.Time) (string, bool, error) {
+func (m *Monitor) cycle(o Options, e *Engine, a App, now time.Time, gates ...*trendGate) (string, bool, error) {
+	var gate *trendGate
+	if len(gates) > 0 {
+		gate = gates[0]
+	}
 	started := time.Now()
 	holding := e.State.Position != nil
 	_, last, streamErr := m.tape.read(false)
@@ -644,6 +669,12 @@ func (m *Monitor) cycle(o Options, e *Engine, a App, now time.Time) (string, boo
 	e.Emit("signal_evaluated", d)
 	if d.Rule == "" || !o.Paper {
 		return "bar_evaluated", false, nil
+	}
+	if gate != nil {
+		st := gate.State()
+		if !st.Up {
+			return "trend_gate_blocked", false, nil
+		}
 	}
 	now = time.Now().In(eastern)
 	if !entryBar(now).Equal(end) {
