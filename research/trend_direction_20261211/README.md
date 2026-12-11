@@ -66,3 +66,12 @@ python research/trend_direction_20261211/report_stats.py         # 表格 / 图 
 - 日线趋势依赖复权后的连续序列；若改用未复权主连日线，季度换月缺口（本数据约 +0.8%/季度）
   会让 200 日均线轻微失真。
 - 结论只针对"方向闸门"，不改变 v1.1 本身的弱证据属性（DSR 0.72–0.89、隔夜漂移当前为负）。
+
+## 标准候选与前瞻协议
+
+- **规则规格（2026-12-11 冻结）**：[docs/trend_lab/RULES_TREND_GATE.md](../../docs/trend_lab/RULES_TREND_GATE.md)
+  ——`PAPER_STANDARD_CANDIDATE`，唯一变体：v1.1 多头 + MNQ 日线 SMA200 闸门（向上做多/向下空仓）。
+- **预登记与观察协议**：[FORWARD_PROTOCOL.md](FORWARD_PROTOCOL.md)
+  ——观察开始前冻结；12 周或 ≥20 笔完整往返，判定指标与失败条件已写明。
+- 生效前置：Go 模拟盘实现日线闸门（日线拉取、复权、SMA200、缺失默认 DOWN）+ 启动预检；
+  观察起点从首次有效启动开始计时。
