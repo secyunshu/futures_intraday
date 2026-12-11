@@ -11,6 +11,9 @@ MNQ（微型纳斯达克100）15 分钟趋势跟踪的**数据 / 回测 / 模拟
 > 预登记 [research/trend_direction_20261211/FORWARD_PROTOCOL.md](research/trend_direction_20261211/FORWARD_PROTOCOL.md) ·
 > 状态仍为 `WEAK_EVIDENCE / PAPER_ONLY`，仅用于模拟盘/纸面分享。
 
+> **默认方案（2026-12-12 起）**：v1.2 即默认运行与展示方案——Go 模拟盘 `--trend-gate` 默认开启；
+> 隔夜漂移监控已移除（回测无效），`run` 在 DOWN 时保持常驻空仓、不退出。
+
 | 想做什么 | 入口 |
 |---|---|
 | 读策略和风控 | [规则说明书](docs/trend_lab/RULES_COMBO.md) |

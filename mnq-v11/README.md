@@ -41,8 +41,9 @@ Go 运行无第三方模块。sessions.csv 嵌入 2025 年第四季度至 2027 �
 
 [LaunchAgent 模板](deploy/local.trades.mnq-v11-paper.plist) 使用动态入场，保留原合约与换月日期。迁移时将 `__MNQ_V11_DIR__` 替换为程序目录的绝对路径，启用前先核对合约日期、券商仓位及本地状态。
 
-## 趋势闸门（v1.2 候选，2026-12-11 实现）
+## 趋势闸门（v1.2 默认方案，2026-12-11 实现）
 
+- **默认方案**：v1.2 = v1.1 多头 + d200 趋势闸门；`run --paper` 默认开启闸门，DOWN 时常驻空仓不退出（2026-12-12 起移除隔夜漂移监控）。
 - 默认开启：`run --paper` 会先算 MNQ 主连日线 SMA200（换月复权，PIT），**向下则不开新仓**，已有持仓的止损/次日 09:30 出场不变。可用 `--trend-gate=false` 显式关闭（仅用于对照/回滚）。
 - 附加文件：`runtime/trend_gate.json`（每日闸门状态）；`health.json.trend_gate` 包含 `up/close/sma200/bars/as_of/error`。
 - `doctor` 会同时检查闸门可计算性（日线拉取 + SMA200 + 状态）；不可计算时按 DOWN 处理且预检失败。
