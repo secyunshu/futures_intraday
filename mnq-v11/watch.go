@@ -55,13 +55,6 @@ type dayClose struct {
 	Close float64 `json:"close"`
 }
 
-// overnightDay 是某个 RTH 交易日的隔夜与日内价格变动（点）。
-type overnightDay struct {
-	Day       string  `json:"day"`
-	Overnight float64 `json:"overnight"`
-	Intraday  float64 `json:"intraday"`
-}
-
 // WatchStatus is the §9 snapshot published in watch.json and health.json.
 type WatchStatus struct {
 	At            time.Time `json:"at"`
@@ -77,12 +70,8 @@ type WatchStatus struct {
 	SPYRel2q      float64   `json:"two_quarter_excess_pct"`
 	SPYSamples    int       `json:"spy_samples"`
 	// 收益来源监控：隔夜漂移是 v1.1 的收益来源，转负即意味着策略地基消失。
-	Overnight20Mean  float64  `json:"overnight_20d_mean_points"`
-	Overnight20Share float64  `json:"overnight_20d_share_pct"`
-	OvernightDays    int      `json:"overnight_days"`
-	OvernightStreak  int      `json:"overnight_negative_streak"`
-	Status           string   `json:"status"`
-	Alerts           []string `json:"alerts,omitempty"`
+	Status string   `json:"status"`
+	Alerts []string `json:"alerts,omitempty"`
 }
 
 type Watcher struct {
@@ -93,8 +82,6 @@ type Watcher struct {
 	equity []equityPoint
 	spy    []dayClose
 
-	overnight []overnightDay
-
 	lastEquityWrite time.Time
 	lastSPYFetch    time.Time
 }
@@ -103,7 +90,6 @@ func newWatcher(dir string) *Watcher {
 	w := &Watcher{dir: dir}
 	w.fills = loadFills(filepath.Join(dir, "fills.jsonl"))
 	w.equity = loadEquity(filepath.Join(dir, "equity.csv"))
-	w.overnight = loadOvernight(filepath.Join(dir, "overnight.csv"))
 	return w
 }
 
@@ -281,7 +267,6 @@ func (w *Watcher) Snapshot(now time.Time) WatchStatus {
 	st.MaxLossPct = maxLossPct(trips, equity)
 	st.Sharpe6m, st.SharpeSamples = rollingSharpe(equity)
 	st.SPYRel2q, st.SPYSamples = excessReturn(equity, spy)
-	st.Overnight20Mean, st.Overnight20Share, st.OvernightDays, st.OvernightStreak = w.overnightStats()
 
 	if st.SlipSamples >= 20 && st.SlipMedian > slipMedianStop {
 		st.Alerts = append(st.Alerts, fmt.Sprintf("slippage %.2f pt/side exceeds %.1f", st.SlipMedian, slipMedianStop))
@@ -295,13 +280,6 @@ func (w *Watcher) Snapshot(now time.Time) WatchStatus {
 	if st.MaxLossPct > maxLossLeverageLimit {
 		st.Alerts = append(st.Alerts, fmt.Sprintf("single loss %.2f%% of equity exceeds %.1f%%", st.MaxLossPct, maxLossLeverageLimit))
 	}
-	// 收益来源：隔夜漂移转负 → 策略地基消失，优先于其它告警
-	if st.OvernightDays >= overnightWindow && st.Overnight20Mean < 0 {
-		st.Alerts = append(st.Alerts, fmt.Sprintf("overnight drift %.1f pts (20d mean) is negative", st.Overnight20Mean))
-	}
-	if st.OvernightStreak >= overnightStreak {
-		st.Alerts = append(st.Alerts, fmt.Sprintf("%d consecutive negative overnight sessions", st.OvernightStreak))
-	}
 	if st.SPYSamples >= rollingWindow && st.SPYRel2q < 0 {
 		dd := maxDrawdown(equity)
 		if dd > 8 {
@@ -311,8 +289,7 @@ func (w *Watcher) Snapshot(now time.Time) WatchStatus {
 
 	st.Status = "ok"
 	for _, a := range st.Alerts {
-		if strings.Contains(a, "slippage") || strings.Contains(a, "Sharpe") || strings.Contains(a, "single loss") ||
-			strings.Contains(a, "overnight drift") || strings.Contains(a, "negative overnight") {
+		if strings.Contains(a, "slippage") || strings.Contains(a, "Sharpe") || strings.Contains(a, "single loss") {
 			st.Status = "stop"
 		} else if st.Status == "ok" {
 			st.Status = "review"
@@ -614,175 +591,4 @@ func fetchSPY(path string) ([]dayClose, error) {
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Day < out[j].Day })
 	return out, nil
-}
-
-// ---------- 隔夜漂移监控 ----------
-//
-// v1.1 的收益几乎全部来自隔夜（16:00 → 次日 09:30）的多头漂移。漂移转负时
-// 回测里的一切结论都不再成立，所以这个指标比盈亏更早、更直接地说明策略是否还活着。
-
-const (
-	overnightWindow = 20 // 滚动窗口（交易日）
-	overnightStreak = 10 // 连续为负多少天后升级为 stop
-)
-
-func loadOvernight(path string) []overnightDay {
-	f, err := os.Open(path)
-	if err != nil {
-		return nil
-	}
-	defer f.Close()
-	var out []overnightDay
-	s := bufio.NewScanner(f)
-	for s.Scan() {
-		parts := strings.Split(strings.TrimSpace(s.Text()), ",")
-		if len(parts) != 3 || parts[0] == "day" {
-			continue
-		}
-		var on, id float64
-		if _, err1 := fmt.Sscanf(parts[1], "%f", &on); err1 != nil {
-			continue
-		}
-		if _, err2 := fmt.Sscanf(parts[2], "%f", &id); err2 != nil {
-			continue
-		}
-		out = append(out, overnightDay{Day: parts[0], Overnight: on, Intraday: id})
-	}
-	return out
-}
-
-// ObserveBars 从已获取的 15 分钟 bar 里重算逐日的隔夜/日内变动。
-// 只在程序本来就要拉 bar 的时候调用（约每 15 分钟一次），不额外增加接口调用。
-func (w *Watcher) ObserveBars(bars []Bar) {
-	if len(bars) < 4 {
-		return
-	}
-	type agg struct {
-		open, close float64
-		first, last time.Time
-		count       int
-	}
-	byDay := map[string]*agg{}
-	var order []string
-	for _, b := range bars {
-		hm := b.End.Format("15:04")
-		// RTH 时钟窗口与研究口径一致：09:45 标签（含 09:30 开盘价）到 16:00
-		if hm < "09:45" || hm > "16:00" || !positive(b.Close) || !positive(b.Open) {
-			continue
-		}
-		day := b.End.Format("2006-01-02")
-		a, ok := byDay[day]
-		if !ok {
-			byDay[day] = &agg{open: b.Open, close: b.Close, first: b.End, last: b.End, count: 1}
-			order = append(order, day)
-			continue
-		}
-		if b.End.Before(a.first) {
-			a.first, a.open = b.End, b.Open
-		}
-		if b.End.After(a.last) {
-			a.last, a.close = b.End, b.Close
-		}
-		a.count++
-	}
-	sort.Strings(order)
-	if len(order) < 2 {
-		return
-	}
-	// 只采用完整 RTH 交易日（26 根 bar），与研究口径 is_valid_day 一致。
-	// 半天交易日没有 16:00 收盘，混进来会让"隔夜"变成"午后+夜间"，把指标口径搞乱。
-	var series []overnightDay
-	for i := 1; i < len(order); i++ {
-		prev, cur := byDay[order[i-1]], byDay[order[i]]
-		if prev.count != 26 || cur.count != 26 || sessions[order[i-1]] != "16:00" || sessions[order[i]] != "16:00" ||
-			!prev.last.Equal(at(order[i-1], "16:00")) || !cur.first.Equal(at(order[i], "09:45")) || !cur.last.Equal(at(order[i], "16:00")) {
-			continue
-		}
-		cashOpen, err := nextOpen(prev.last)
-		if err != nil || dayKey(cashOpen) != order[i] {
-			continue
-		}
-		series = append(series, overnightDay{
-			Day:       order[i],
-			Overnight: cur.open - prev.close,
-			Intraday:  cur.close - cur.open,
-		})
-	}
-
-	// 与已持久化的历史按日期合并：单次拉取的 bar 只有约 10 个交易日，
-	// 直接覆盖会让 20 日窗口永远填不满。
-	w.mu.Lock()
-	merged := map[string]overnightDay{}
-	for _, r := range w.overnight {
-		// Replace the fully observable part of the window, including invalid
-		// pairs. Preserve earlier rows and the current unfinished session.
-		lastDay := order[len(order)-1]
-		if r.Day <= order[0] || r.Day > lastDay || (r.Day == lastDay && byDay[lastDay].last.Format("15:04") != "16:00") {
-			merged[r.Day] = r
-		}
-	}
-	for _, r := range series {
-		merged[r.Day] = r
-	}
-	days := make([]string, 0, len(merged))
-	for d := range merged {
-		days = append(days, d)
-	}
-	sort.Strings(days)
-	out := make([]overnightDay, 0, len(days))
-	for _, d := range days {
-		out = append(out, merged[d])
-	}
-	w.overnight = out
-	w.mu.Unlock()
-	w.writeOvernight()
-}
-
-func (w *Watcher) writeOvernight() {
-	if w.dir == "" {
-		return
-	}
-	w.mu.Lock()
-	rows := append([]overnightDay(nil), w.overnight...)
-	w.mu.Unlock()
-	var b strings.Builder
-	b.WriteString("day,overnight_points,intraday_points\n")
-	for _, r := range rows {
-		fmt.Fprintf(&b, "%s,%.2f,%.2f\n", r.Day, r.Overnight, r.Intraday)
-	}
-	_ = os.WriteFile(filepath.Join(w.dir, "overnight.csv"), []byte(b.String()), 0600)
-}
-
-// overnightStats 返回最近 overnightWindow 日的隔夜均值（点）、隔夜占比（%）与连续为负天数。
-func (w *Watcher) overnightStats() (mean, share float64, n, streak int) {
-	w.mu.Lock()
-	rows := append([]overnightDay(nil), w.overnight...)
-	w.mu.Unlock()
-	n = len(rows)
-	if n == 0 {
-		return 0, 0, 0, 0
-	}
-	start := 0
-	if n > overnightWindow {
-		start = n - overnightWindow
-	}
-	var onSum, idSum float64
-	for _, r := range rows[start:] {
-		onSum += r.Overnight
-		idSum += r.Intraday
-	}
-	window := rows[start:]
-	mean = onSum / float64(len(window))
-	total := onSum + idSum
-	if total != 0 {
-		share = onSum / total * 100
-	}
-	for i := len(rows) - 1; i >= 0; i-- {
-		if rows[i].Overnight < 0 {
-			streak++
-		} else {
-			break
-		}
-	}
-	return mean, share, n, streak
 }

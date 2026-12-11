@@ -653,10 +653,6 @@ func (m *Monitor) cycle(o Options, e *Engine, a App, now time.Time, gates ...*tr
 	if err != nil {
 		return "bars_unavailable", false, err
 	}
-	if e.Watch != nil {
-		// 用本来就要拉的 bar 顺带更新隔夜漂移序列，不额外增加接口调用。
-		e.Watch.ObserveBars(bars)
-	}
 	d, err := evaluate(bars, end)
 	if err != nil {
 		return "awaiting_final_bar", false, err

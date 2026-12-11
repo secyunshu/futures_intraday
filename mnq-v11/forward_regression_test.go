@@ -47,26 +47,6 @@ func TestForwardLossCountsWholePositionAcrossSplitExits(t *testing.T) {
 	}
 }
 
-func TestOvernightMissingFullSessionCannotBecomeOneNightObservation(t *testing.T) {
-	w := newWatcher(t.TempDir())
-	w.overnight = []overnightDay{{Day: "2026-12-03", Overnight: 900}}
-	var bars []Bar
-	for _, row := range []struct {
-		day   string
-		price float64
-	}{{"2026-12-01", 27000}, {"2026-12-03", 27900}, {"2026-12-04", 27910}} {
-		for i := range 26 {
-			bars = append(bars, Bar{End: at(row.day, "09:45").Add(time.Duration(i) * barSpan),
-				Open: row.price, Close: row.price})
-		}
-	}
-	w.ObserveBars(bars)
-	mean, _, n, _ := w.overnightStats()
-	if n != 1 || mean != 10 {
-		t.Fatalf("expected only the valid +10 close-to-open pair, got %d rows at %g points", n, mean)
-	}
-}
-
 func TestStrategyOversellRepairsOnlyObservedShortQuantity(t *testing.T) {
 	now := et("2026-12-07 11:30:05")
 	b := &testBroker{pos: BrokerPosition{Qty: 3, Sellable: 3}}
