@@ -72,7 +72,7 @@ class ShortIntraday(bt.Strategy):
         regime=float(self.data.regime[0]); dirn=0; stop=0.0; sleeve=""
         if regime>0 and self.data.lsig[0]:
             dirn=1; stop=min(self.data.lstop[0], self.data.close[0]-0.5); sleeve="ORB" if self.data.lsig[0]==1 else "B"
-        elif regime<0 and self.data.ssig[0] and (self.p.factor or 0)>0:
+        elif regime<0 and self.data.ssig[0]:
             dirn=-1; sleeve="ORB" if self.data.ssig[0]==1 else "B"
             if self.p.stop_pct>0:
                 stop=self.data.close[0]*(1+self.p.stop_pct)
@@ -80,9 +80,14 @@ class ShortIntraday(bt.Strategy):
                 stop=max(self.data.sstop[0], self.data.close[0]+0.5)
         if dirn==0: return
         base=size(self.broker.getvalue(), float(self.p.raw_close.at[dt]), None, self.p.margin)
-        if dirn==1: qty=base
+        if dirn==1:
+            qty=base
+        elif self.p.factor is None:
+            qty=1
+        elif self.p.factor>0:
+            qty=max(1, math.floor(base*self.p.factor))
         else:
-            qty=max(1, math.floor(base*self.p.factor)) if self.p.factor else 0
+            qty=0
         if qty<1: return
         self.lastday=dt.date(); self.signal=dt; self.dirn=dirn; self.st=stop; self.sleeve=sleeve; self.exiting=False
         if dirn==1: self.buy(size=qty); self.prot=self.sell(size=qty,price=stop,exectype=bt.Order.Stop)
@@ -119,6 +124,18 @@ def run(df,raw_close,regime,name,cfg,window,out):
     out.mkdir(parents=True,exist_ok=True); t.to_csv(out/f"{name}.csv",index=False)
     return row,t,d
 
+def pre_build_both(pre):
+    days=eligible_sessions(pre)
+    sig=signals_for(pre,days)
+    msig=signals_for(mirror(pre),days)
+    df=sig[["open","high","low","close","volume"]].copy()
+    df["lsig"]=sig.sleeve.astype(float); df["lstop"]=sig.stop.astype(float)
+    df["ssig"]=msig.sleeve.astype(float)
+    df["sstop"]=np.where(msig.sleeve.to_numpy()!=0, K-msig.stop.to_numpy(), 0.0)
+    df["regime"]=0.0; df["bn"]=sig.bn.astype(float); df["session"]=sig.session.astype(float)
+    return df
+
+
 def d200_regime(daily):
     out={}
     for d in daily.index:
@@ -148,7 +165,7 @@ def main():
     (out/"selection.json").write_text(json.dumps({"is_rows":rows,"preselected":pick},indent=2))
     if pick:
         # OOS pre-2020: q200 gate, only baseline + pick
-        pre=load_nq(); days=eligible_sessions(pre); sig=signals_for(pre,days); pdf=pre_build(sig)
+        pre=load_nq(); pdf=pre_build_both(pre)
         rth=pre.between_time("09:45","16:00"); nqd=rth.groupby(rth.index.normalize()).close.last()
         qqq=pd.read_csv(REPO.parent/".research_cache/mnq_trend_direction_20261211/inputs/qqq_daily.csv",parse_dates=["dt"]).set_index("dt").close
         sess=pd.DatetimeIndex(sorted(set(pdf.index.normalize())))
