@@ -4,9 +4,17 @@ MNQ（微型纳斯达克100）15 分钟趋势跟踪的**数据 / 回测 / 模拟
 
 **MNQ v1.1** 使用 15 分钟 ORB60 与结构突破信号，每天至多开一次多仓。采用结构止损，未触发止损时于下一 NYSE 交易日美东 09:30 退出。开仓按最高 3.5× 名义杠杆及 50% 初始保证金和佣金预算动态定仓，策略无固定手数上限。研究状态为 `WEAK_EVIDENCE / PAPER_ONLY`。
 
+> **2026-12-11 标准升级（PAPER）：MNQ v1.2 = v1.1 多头规则 + 日线 SMA200 趋势闸门** ——
+> MNQ 前一日收盘在 200 日简单均线上方才允许按 v1.1 开多，否则空仓；15 分钟信号、只做多、结构止损、
+> 隔夜持有、次日 09:30 出场、≤3.5× 名义 / ≤50% 保证金预算全部不变。
+> 规格 [docs/trend_lab/RULES_TREND_GATE.md](docs/trend_lab/RULES_TREND_GATE.md) ·
+> 预登记 [research/trend_direction_20261211/FORWARD_PROTOCOL.md](research/trend_direction_20261211/FORWARD_PROTOCOL.md) ·
+> 状态仍为 `WEAK_EVIDENCE / PAPER_ONLY`，仅用于模拟盘/纸面分享。
+
 | 想做什么 | 入口 |
 |---|---|
 | 读策略和风控 | [规则说明书](docs/trend_lab/RULES_COMBO.md) |
+| 当前 PAPER 标准 v1.2（趋势闸门） | [趋势闸门规格](docs/trend_lab/RULES_TREND_GATE.md) |
 | 看 2020–2026 对 QQQ 回测 | [逐年结果与压力测试](research/v11_replay/RESULTS.md) |
 | 在自己电脑复算 | [复现指南](research/v11_replay/README.md) |
 | 查看模拟程序 | [Go 模拟盘与验收](mnq-v11/README.md) |

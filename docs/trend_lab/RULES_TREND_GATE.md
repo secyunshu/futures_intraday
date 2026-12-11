@@ -1,6 +1,8 @@
-# MNQ v1.1 + 200 日均线趋势闸门（v1.2 候选标准）
+# MNQ v1.2 标准策略（PAPER）：v1.1 多头 + 200 日均线趋势闸门
 
-> 状态：**PAPER_STANDARD_CANDIDATE / 未生效**。2026-12-11 冻结规格；前瞻观察前不得修改参数。
+> 状态：**PAPER_STANDARD / v1.2，2026-12-11 起生效**（仅模拟盘/纸面；实盘不因本文件放行）。
+> 证据强度沿用 v1.1：`WEAK_EVIDENCE / PAPER_ONLY`；本升级只改变风险分布，不改变证据强度。
+> 规格自 2026-12-11 冻结；观察期开始后不得修改参数。
 > 证据来源：[方向过滤回测](../research/trend_direction_20261211/RESULTS.md)（in-sample）与
 > [2020 前 OOS](../research/pre2020_direction_20261211/RESULTS.md)（部分 OOS）。
 > 预登记与观察协议：[FORWARD_PROTOCOL.md](../research/trend_direction_20261211/FORWARD_PROTOCOL.md)。
@@ -74,7 +76,7 @@
   4. 预登记的前瞻观察开始并记录起点（见 [FORWARD_PROTOCOL.md](../research/trend_direction_20261211/FORWARD_PROTOCOL.md)）。
 - 任何参数或口径修改 = 新的候选版本，需重新预登记，不能在观察期内调整。
 
-## 6. 实现状态（2026-12-11，Go 模拟盘）
+## 6. 实现与发布状态（2026-12-11，Go 模拟盘）
 
 - **代码**（`mnq-v11/`）：
   - `gate.go`：`roll_gaps.csv`（内嵌，17 次换月超额缺口）、`RTHDailyCloses()`（15m 主连历史分页 → 每 session 16:00 收盘）、`computeGate()`（PIT、SMA200、相等/缺失→DOWN）、`trendGate`（每个 session 缓存一次，失败 10 分钟重试）。

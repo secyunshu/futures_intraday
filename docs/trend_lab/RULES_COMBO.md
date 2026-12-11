@@ -1,6 +1,7 @@
 # 组合规则说明书 v1.1：ORB60 + 情况 B（含隔夜持有）
 
 > 状态：**本标准策略 = v1.1（隔夜版）；V1.1 OVERNIGHT / WEAK_EVIDENCE / PAPER_ONLY（2026-12-07）**
+> **2026-12-11 PAPER 标准升级：MNQ v1.2 = 本文件 v1.1 规则 + 日线 SMA200 趋势闸门**（向上做多 / 向下空仓；其余规则完全不变）。规格见 [RULES_TREND_GATE.md](RULES_TREND_GATE.md)，预登记见 [FORWARD_PROTOCOL.md](../../research/trend_direction_20261211/FORWARD_PROTOCOL.md)。v1.1 的证据状态不变（`WEAK_EVIDENCE / PAPER_ONLY`），v1.2 仅用于模拟盘/纸面。
 > **2026-12-08 锁定定时出场：下一 NYSE 交易日美东 09:30，含半日市。**
 > **2026-12-10 标准入场风控：名义杠杆最高 3.5×，初始保证金预算最多为权益的 50%，策略不设固定手数上限。** 详见 [§6](#6-标准入场风控)。
 > v1.0 使用当日退出。原 v1.1 约 09:45 退出的历史试验样本内改善（2020-26 CAGR 2.88%→4.61%、
