@@ -30,7 +30,7 @@ def main() -> None:
     closes = closes[closes.index >= pd.Timestamp(START)]
     canonical = pd.DatetimeIndex(pd.to_datetime(pd.read_csv(REPO / "mnq-v11/sessions_full.csv", header=None)[0]))
     closes = closes[closes.index.isin(set(canonical))]
-    gaps = pd.read_csv(REPO / "research/trend_lab/results/audit/out/roll_dates_rth.csv")
+    gaps = pd.read_csv(REPO / "mnq-v11/roll_gaps.csv")
     gaps = gaps.sort_values("roll_day").reset_index(drop=True)
 
     def adjust(day: pd.Timestamp, raw_close: float) -> float:

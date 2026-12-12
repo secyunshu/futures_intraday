@@ -28,35 +28,35 @@ import prepare_trend_data as ptd  # noqa
 WINDOW = ("2020-04-27", "2026-12-10 16:00:00")
 MARGIN = 5540.0
 
-def _canonical(daily_raw: pd.Series, gaps: pd.DataFrame) -> pd.Series:
-    adj = {}
-    for day, c in daily_raw.items():
-        ct = pd.Timestamp(f"{day.date()} 16:00:00")
-        delta = sum(float(g) for d, g in zip(gaps.roll_day.astype(str), gaps.excess_gap.astype(float), strict=True)
-                    if ct < pd.Timestamp(f"{d} 09:45:00"))
-        adj[day] = float(c) + delta
-    return pd.Series(adj).sort_index()
-
-
 def canonical_daily() -> pd.Series:
-    """Canonical daily closes with the frozen warmup splice (NQ 2019 -> MNQ)."""
-    gaps = pd.read_csv(REPO/"research/trend_lab/results/audit/out/roll_dates_rth.csv").sort_values("roll_day")
+    """Raw spliced daily closes (no adjustment); the gate oracle applies gaps.
+
+    F01: the old code pre-adjusted this series with the 17-row table and then the
+    oracle adjusted again, double-adjusting early bars. Now the splice stays raw
+    and `gate_oracle` is the single place that applies the canonical 21-row gaps.
+    """
     def one(path):
         raw = ptd.load_15m(path)
         raw = raw[raw.volume > 0]
-        return _canonical(ptd.rth_daily(raw), gaps)
+        return ptd.rth_daily(raw)
     nq = one(REPO/"data/nq_15m_2019_2020.csv")
     mnq = one(REPO.parent/".research_cache/mnq_mirror_short_20261211/inputs/mnq_ext.csv")
     nq = nq[nq.index < mnq.index[0]]
     daily = pd.concat([nq, mnq]).sort_index()
     return daily[~daily.index.duplicated(keep="last")]
 
+
 def d200_regime(daily: pd.Series) -> pd.Series:
+    """F01: strict canonical gate via the independent Python oracle."""
+    import gate_oracle as oracle
+    cal, gaps = oracle.load_calendar(), oracle.load_gaps()
     out = {}
     for d in daily.index:
-        prior = daily[daily.index < d]
-        out[d] = 0.0 if len(prior) < 200 else (1.0 if prior.iloc[-1] > prior.iloc[-200:].mean() else -1.0)
-    return pd.Series(out)
+        if d not in cal:
+            continue
+        r = oracle.state_for(daily, cal, gaps, d)
+        out[d] = 1.0 if r["state"] == oracle.UP else (-1.0 if r["state"] == oracle.DOWN else 0.0)
+    return pd.Series(out).sort_index()
 
 def run_one(df, raw_close, regime, name, *, margin=MARGIN, commission=COMMISSION, slip=0.25, cap=None, drop=None, seed=0):
     data = df.copy()
@@ -135,7 +135,9 @@ def main():
     (HERE/"gate_diff_dates.json").write_text(json.dumps(diff_days, indent=0))
     manifest = dict(
         head=__import__("subprocess").check_output(["git","-C",str(REPO),"rev-parse","HEAD"], text=True).strip(),
-        data={"nq_2019_sha256": __import__("hashlib").sha256((REPO/"data/nq_15m_2019_2020.csv").read_bytes()).hexdigest(),
+        data={"roll_gaps_sha256": __import__("hashlib").sha256((REPO/"mnq-v11/roll_gaps.csv").read_bytes()).hexdigest(),
+              "roll_schedule_sha256": __import__("hashlib").sha256((REPO/"mnq-v11/roll_schedule.csv").read_bytes()).hexdigest(),
+              "nq_2019_sha256": __import__("hashlib").sha256((REPO/"data/nq_15m_2019_2020.csv").read_bytes()).hexdigest(),
               "mnq_ext_sha256": __import__("hashlib").sha256((REPO.parent/".research_cache/mnq_mirror_short_20261211/inputs/mnq_ext.csv").read_bytes()).hexdigest(),
               "canonical_sessions_sha256": __import__("hashlib").sha256((REPO/"mnq-v11/sessions_full.csv").read_bytes()).hexdigest(),
               "roll_dates_rth_sha256": __import__("hashlib").sha256((REPO/"research/trend_lab/results/audit/out/roll_dates_rth.csv").read_bytes()).hexdigest()},

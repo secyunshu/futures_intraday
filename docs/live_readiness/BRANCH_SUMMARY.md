@@ -1,7 +1,7 @@
 # fix/mnq-v12-prelive-readiness 分支总结（供 owner 审查）
 
 - 基线：`main` = `ecf6689f`（2026-12-12 整改开始前）
-- 分支：`fix/mnq-v12-prelive-readiness`（7 个提交，已推送；**未合入 main**）
+- 分支：`fix/mnq-v12-prelive-readiness`（多次提交，已推送；**未合入 main**）
 - 冻结策略：`engine.go`/`strategy.go`/`research/v11_replay/`/`RULES_COMBO.md` **零改动**（已用 git diff 校验）
 - 运行时：未启动/停止模拟服务；未接触真实账户；未声明 LIVE_READY
 - 发布决定：**PAPER_ONLY**
@@ -29,7 +29,7 @@
 ## 关键结论（如实）
 
 1. v1.2 在**统一门禁口径**下为 **600 笔、+842.2%、DD −22.1%、Sharpe 1.77**，低于旧口径历史报告（598 笔、+948.5%、−17.3%、1.84）；原报告未覆盖，未调参找回旧数字。
-2. 门禁与数据完整性 P0 缺陷已修（异步、UNKNOWN fail-closed、canonical 200 session、真实 close_timestamp 复权、未复核换月 fail-closed）。
+2. 门禁与数据完整性 P0 缺陷已修（异步、UNKNOWN fail-closed、canonical 200 session、真实 close_timestamp 复权、未复核换月 fail-closed）。第二轮 F01 进一步做到全历史 Go/Python 1,653/1,653 一致，F04 补齐 2019–2020 换月记录。
 3. 真实券商能力（资格、STOP/GTC 跨夜、客户端离线、原子只减仓）**无证据 → BLOCKED_EXTERNAL**。
 4. 外部告警/跨主机心跳、延迟/tick 压力、G07 拼接锚点独立验证 → **NOT_RUN/PARTIAL**。
 5. 前瞻观察**未开始**；且在 **2026-12-14 换月 gap 复核前门禁保持 UNKNOWN**（禁止新仓，持仓保护照常）。

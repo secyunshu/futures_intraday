@@ -38,6 +38,9 @@ var rollGapCSV string
 //go:embed sessions_full.csv
 var sessionsCSV string
 
+//go:embed roll_schedule.csv
+var rollScheduleCSV string
+
 const (
 	gateSMA          = 200
 	mainSymbol       = "US.MNQmain"
@@ -54,11 +57,13 @@ const (
 var (
 	gateCalendarVersion string
 	gateRollVersion     string
+	gateScheduleVersion string
 )
 
 func init() {
 	gateCalendarVersion = "cal-" + shortHash(sessionsCSV)
 	gateRollVersion = "roll-" + shortHash(rollGapCSV)
+	gateScheduleVersion = "sched-" + shortHash(rollScheduleCSV)
 }
 
 func shortHash(s string) string {
@@ -77,6 +82,12 @@ type rollGap struct {
 	Gap    float64
 }
 
+// rollSwitch is one reviewed quarterly main-contract switch.
+type rollSwitch struct {
+	Date   time.Time
+	Status string // reviewed_gap | reviewed_no_gap | pending
+}
+
 // gateState is the immutable snapshot published by the gate worker.
 type gateState struct {
 	Valid           bool      `json:"valid"`
@@ -93,6 +104,7 @@ type gateState struct {
 	DataHash        string    `json:"data_hash,omitempty"`
 	CalendarVersion string    `json:"calendar_version,omitempty"`
 	RollVersion     string    `json:"roll_version,omitempty"`
+	ScheduleVersion string    `json:"schedule_version,omitempty"`
 	Generation      uint64    `json:"generation,omitempty"`
 	Source          string    `json:"source,omitempty"`
 }
@@ -115,6 +127,41 @@ func gateAllows(s gateState, now time.Time) bool {
 		return false
 	}
 	return s.Session == session.Format(dateLayout)
+}
+
+func loadRollSchedule() ([]rollSwitch, error) {
+	r := csv.NewReader(strings.NewReader(strings.TrimSpace(rollScheduleCSV)))
+	rows, err := r.ReadAll()
+	if err != nil {
+		return nil, err
+	}
+	var out []rollSwitch
+	for i, row := range rows {
+		if i == 0 {
+			continue
+		}
+		if len(row) < 4 {
+			return nil, fmt.Errorf("roll_schedule row %d malformed", i+1)
+		}
+		day, err := time.ParseInLocation(dateLayout, strings.TrimSpace(row[0]), eastern)
+		if err != nil {
+			return nil, err
+		}
+		status := strings.TrimSpace(row[3])
+		switch status {
+		case "reviewed_gap", "reviewed_no_gap", "pending":
+		default:
+			return nil, fmt.Errorf("roll_schedule row %d unknown status %q", i+1, status)
+		}
+		if len(out) > 0 && !day.After(out[len(out)-1].Date) {
+			return nil, fmt.Errorf("roll_schedule not strictly increasing at %s", day.Format(dateLayout))
+		}
+		out = append(out, rollSwitch{Date: day, Status: status})
+	}
+	if len(out) == 0 {
+		return nil, errors.New("empty roll schedule")
+	}
+	return out, nil
 }
 
 func loadRollGaps() ([]rollGap, error) {
@@ -209,19 +256,46 @@ func expectedSessions(cal []time.Time, session time.Time) ([]time.Time, error) {
 	return cal[i-gateSMA : i], nil
 }
 
-// checkRollCoverage fails closed once the evaluation session reaches the next
-// quarterly main-contract switch that the reviewed gap table does not cover.
-// The gap is required exactly when the provider starts stitching the new
-// contract, so earlier sessions remain valid.
-func checkRollCoverage(gaps []rollGap, session time.Time) error {
+// checkRollCoverage requires every reviewed quarterly switch inside the 200-day
+// window to be represented correctly, and fails closed on any pending switch.
+// A switch with reviewed_gap needs exactly one gap row; reviewed_no_gap must not
+// have one. windowStart is the first expected session of the window.
+func checkRollCoverage(gaps []rollGap, schedule []rollSwitch, windowStart, session time.Time) error {
 	if len(gaps) == 0 {
 		return errors.New("roll gap table empty")
 	}
-	last := gaps[len(gaps)-1].Cutoff
-	next := rollDate(time.Date(last.Year(), last.Month(), 1, 0, 0, 0, 0, eastern).AddDate(0, 3, 0))
-	if !session.Before(next) {
-		return fmt.Errorf("roll gap table ends at %s and has no reviewed gap for the %s switch",
-			last.Format(dateLayout), next.Format(dateLayout))
+	byDay := make(map[string]float64, len(gaps))
+	for _, g := range gaps {
+		key := g.Cutoff.Format(dateLayout)
+		if _, dup := byDay[key]; dup {
+			return fmt.Errorf("duplicate roll gap for %s", key)
+		}
+		byDay[key] = g.Gap
+	}
+	for _, sw := range schedule {
+		if !sw.Date.After(windowStart) || sw.Date.After(session) {
+			continue
+		}
+		key := sw.Date.Format(dateLayout)
+		if sw.Status == "pending" {
+			return fmt.Errorf("roll schedule has a pending switch at %s; owner review required", key)
+		}
+		_, hasGap := byDay[key]
+		switch sw.Status {
+		case "reviewed_gap":
+			if !hasGap {
+				return fmt.Errorf("reviewed switch %s is missing from roll_gaps.csv", key)
+			}
+		case "reviewed_no_gap":
+			if hasGap {
+				return fmt.Errorf("roll_gaps.csv has an unreviewed gap for switch %s", key)
+			}
+		}
+	}
+	firstSwitch := schedule[0].Date
+	if !windowStart.After(firstSwitch) {
+		return fmt.Errorf("reviewed roll schedule starts at %s, inside the window starting %s",
+			firstSwitch.Format(dateLayout), windowStart.Format(dateLayout))
 	}
 	return nil
 }
@@ -295,7 +369,11 @@ func computeGate(bars []dailyClose, gaps []rollGap, cal []time.Time, now time.Ti
 	if err != nil {
 		return gateState{}, err
 	}
-	if err := checkRollCoverage(gaps, session); err != nil {
+	schedule, err := loadRollSchedule()
+	if err != nil {
+		return gateState{}, err
+	}
+	if err := checkRollCoverage(gaps, schedule, expected[0], session); err != nil {
 		return gateState{}, err
 	}
 	byDay, err := validateDaily(bars, expected)
@@ -333,6 +411,7 @@ func computeGate(bars []dailyClose, gaps []rollGap, cal []time.Time, now time.Ti
 		DataHash:        hex.EncodeToString(h.Sum(nil)),
 		CalendarVersion: gateCalendarVersion,
 		RollVersion:     gateRollVersion,
+		ScheduleVersion: gateScheduleVersion,
 		Source:          mainSymbol + " RTH16:00 roll-adj SMA200",
 	}, nil
 }
@@ -498,7 +577,7 @@ func newGateWorker(dir string, fetch func(context.Context, time.Time, time.Time)
 	g.cal, _ = tradingCalendar()
 	g.gaps, _ = loadRollGaps()
 	g.snap.Store(&gateState{Valid: false, Up: false, Reason: "gate worker not ready",
-		CalendarVersion: gateCalendarVersion, RollVersion: gateRollVersion})
+		CalendarVersion: gateCalendarVersion, RollVersion: gateRollVersion, ScheduleVersion: gateScheduleVersion})
 	return g
 }
 
@@ -538,7 +617,7 @@ func (g *gateWorker) refresh(ctx context.Context) {
 	session, err := g.session(now)
 	if err != nil {
 		g.publish(&gateState{Valid: false, Reason: "calendar: " + err.Error(), ComputedAt: now,
-			CalendarVersion: gateCalendarVersion, RollVersion: gateRollVersion})
+			CalendarVersion: gateCalendarVersion, RollVersion: gateRollVersion, ScheduleVersion: gateScheduleVersion})
 		return
 	}
 	key := session.Format(dateLayout)
@@ -558,7 +637,7 @@ func (g *gateWorker) refresh(ctx context.Context) {
 	g.mu.Unlock()
 
 	st := gateState{Valid: false, Session: key, ComputedAt: now, Generation: gen,
-		CalendarVersion: gateCalendarVersion, RollVersion: gateRollVersion}
+		CalendarVersion: gateCalendarVersion, RollVersion: gateRollVersion, ScheduleVersion: gateScheduleVersion}
 	fctx, cancel := context.WithTimeout(ctx, g.fetchTimeout)
 	defer cancel()
 	if g.fetch == nil {
@@ -613,7 +692,7 @@ func (g *gateWorker) RefreshOnce(ctx context.Context) (gateState, bool) {
 	fctx, cancel := context.WithTimeout(ctx, g.fetchTimeout)
 	defer cancel()
 	st := gateState{Valid: false, Session: session.Format(dateLayout), ComputedAt: now,
-		CalendarVersion: gateCalendarVersion, RollVersion: gateRollVersion}
+		CalendarVersion: gateCalendarVersion, RollVersion: gateRollVersion, ScheduleVersion: gateScheduleVersion}
 	bars, ferr := g.fetch(fctx, session.Add(-gateLookback), now)
 	if ferr != nil {
 		st.Reason = "fetch: " + ferr.Error()

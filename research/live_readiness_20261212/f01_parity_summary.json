@@ -1,0 +1,14 @@
+{
+  "sessions": 1653,
+  "state_matches": 1653,
+  "mismatches": 0,
+  "go_up": 1299,
+  "go_down": 354,
+  "go_unknown": 0,
+  "py_up": 1299,
+  "py_down": 354,
+  "py_unknown": 0,
+  "numeric_close_equal": true,
+  "numeric_sma_equal": true,
+  "mismatch_dates": []
+}

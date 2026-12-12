@@ -18,5 +18,10 @@ WP5 unified replay:        PASS              600 trades, +842.2%, DD -22.1%, Sha
 WP5 stress:                PARTIAL           cost/margin/cap/missed done; latency/tick NOT_RUN
 WP6 forward protocol:      PASS (frozen)      docs/live_readiness/FORWARD_OBSERVATION_PROTOCOL.md
 WP6 observation start:     NOT_STARTED       12-14 roll gap review blocks gate (UNKNOWN)
+F01 python/go parity:      PASS (PROVISIONAL) 1,653/1,653 state + numeric parity, abnormal UNKNOWN both
+F02 trade reconciliation:  PASS              added 3 / removed 1 / matched 597; count+PnL bridges exact
+F03 async chain tests:     NOT_RUN           fake broker/quote/clock full-chain tests pending
+F04 roll window coverage:  PASS (12-14 pending) schedule 33, gaps 21, 11 no-gap
+F05 evidence pack:         PASS              docs/matrices/logs updated; final SHA pending
 L0..L8:                    NOT_MET -> PAPER_ONLY
 ```

@@ -158,6 +158,19 @@ Release decision:                 PAPER_ONLY；禁止真实交易，直到 L0–
 所有验证均在分支 `fix/mnq-v12-prelive-readiness`，未合入 `main`，未启动/停止模拟服务，未接触真实账户。
 完整 Go 测试：`go vet` 0；`go test -race ./...` PASS。
 
+## 第二轮整改（F01–F05，2026-12-12）
+
+| ID | 内容 | 状态 | 证据 |
+|---|---|---|---|
+| F01 | Python/Go 门禁完整语义一致 | **PASS（PROVISIONAL）** | `F01_PARITY.md`：1,653/1,653 状态一致、数值逐日相等；异常输入两端 UNKNOWN；修复双重复权 |
+| F02 | 交易差异完整对账 | **PASS** | added 3 / removed 1 / matched 597；笔数桥 600、PnL 桥 −53,141.82 对平（`f02_*`） |
+| F03 | 门禁异步全链路测试 | **NOT_RUN** | fake broker/quote/clock 完整链测试尚未实现；现有为组件级 |
+| F04 | 窗口内换月完整性 | **PASS（12-14 pending）** | `F04_ROLL_SCHEDULE.md`：计划 33 次、21 gap（含 4 条 2019–2020 补录）、11 no-gap、1 pending |
+| F05 | 最终证据整理 | **PASS** | 本报告/矩阵/摘要/验证日志更新；PASS 均有代码+测试定位 |
+
+复算数字未变：**600 笔、+842.2%、DD −22.1%、Sharpe 1.77（PROVISIONAL）**；原有 +948.48% 仅作历史。
+未合入 main；未启动服务；未接触真实账户。
+
 ## 逐项发现矩阵
 
 见 [FINDINGS_MATRIX.md](FINDINGS_MATRIX.md)：G01–G06/E03 PASS；G05/E02/R01/M01/S01 PARTIAL；G07 NOT_RUN；

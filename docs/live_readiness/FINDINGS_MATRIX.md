@@ -8,8 +8,8 @@
 | G01 | 日线/SPY 同步拉取阻塞主循环 | 后台 `gateWorker` + `atomic.Pointer` 快照；SPY 异步 goroutine；live fetch 21.9s 限速成功；快照读取非阻塞测试 | **PASS** | 已完成 |
 | G02 | 7 天 stale 不能保证完整 session | canonical `sessions_full.csv`（XNYS 16:00 session，半日市排除）；严格 200 窗口逐日校验；缺失/冲突/非法 → UNKNOWN | **PASS** | 已完成 |
 | G03 | 日线 midnight 与 09:45 切点比较错误 | `adjustedDaily` 改用真实 close_timestamp；单测覆盖换月日 | **PASS** | 已完成 |
-| G04 | Python 最后 RTH bar 与 Go 16:00 不一致 | `rth_daily` 只取 16:00、半日市排除；134 评价日 Oracle 与 Go 逐日一致（state/close/SMA/delta/hash） | **PASS** | 已完成 |
-| G05 | 内嵌换月表止于 2026-09-14，新缺口不追加 | 全精度 gap 表；未复核季度切换 → UNKNOWN；`roll_gap_review.py` 17/17 历史复现 + App 端到端复现 283.240219；12-14 待切换后复核 | **PARTIAL** | owner：切换后 `--date 2026-12-14 --fetch` 审核并追加 |
+| G04 | Python 最后 RTH bar 与 Go 16:00 不一致 | `rth_daily` 只取 16:00；**全历史 1,653 评价日 Go/Python 状态 100% 一致、数值逐日相等**（F01） | **PASS** | 已完成；PROVISIONAL 待复审 |
+| G05 | 内嵌换月表止于 2026-09-14，新缺口不追加 | 重建 2019–2026 完整计划（21 gap/11 no-gap/1 pending）；窗口级完整性检查；`roll_gap_review.py` 历史复现 + App 端到端；12-14 pending → UNKNOWN | **PARTIAL** | owner：切换后取证审核并更新 gap/schedule |
 | G06 | 失败只在成功后更新状态、重试可能失效 | `last_attempt_session` 与成功分离、10 分钟重试、旧 generation 不覆盖、新 session 未刷新 → `trend_gate_stale` | **PASS** | 已完成 |
 | G07 | 2019 NQ 拼接锚点未验证 | 沿用原研究 NQ→MNQ 暖机拼接（d200 由 2020-04 起有效）；无 2017–2018/重叠合约数据 | **NOT_RUN** | 需外部数据；当前不影响 2020+ 结论 |
 | E01 | 券商 STOP/GTC 跨夜、离线、真实触发未验证 | paper 仅本地结构止损；无券商书面确认/真实证据 | **BLOCKED_EXTERNAL** | owner + 券商 |
@@ -18,6 +18,11 @@
 | E04 | 真实开仓资格曾被拒 | 未复核 | **BLOCKED_EXTERNAL** | owner + 券商 |
 | R01 | 3.5×/50% 不是损失上限；购买力/保证金语义待核实 | safety 快照含 position/protection/pending/绑定；压力矩阵（成本/保证金/漏信号）完成；券商字段语义、强平规则未核实 | **PARTIAL** | 需真实账户只读证据 + owner 试验上限 |
 | M01 | watch stop 只读、执行安全/门禁错误需显式告警 | `safety.go` 升级为 **entry interlock**；health 增 version/git_sha/run_id；ops_check/watchdog 本地告警；外部告警未接 | **PARTIAL** | 外部告警/跨主机心跳 NOT_RUN |
+| F01 | Python/Go 全语义一致性 | 全历史 1653/1653 状态一致、数值相等；异常输入两端 UNKNOWN；双重复权 bug 已修 | **PASS** | PROVISIONAL 待复审 |
+| F02 | 交易差异完整对账 | added 3 / removed 1 / matched 597；笔数与 PnL 桥完全对平 | **PASS** | 已完成 |
+| F03 | 门禁异步全链路测试 | 以 fake broker/quote/clock 的完整链测试**尚未完成**（当前仅组件级） | **NOT_RUN** | 本轮继续 |
+| F04 | 窗口内换月完整性 | 计划/gap 完整性规则 + 4 条历史缺口补录；12-14 pending | **PASS（12-14 待审）** | owner 审核 |
+| F05 | 证据整理 | 文档/矩阵/日志已更新，全部 PASS 附代码与测试定位 | **PASS** | 最终 SHA 待提交 |
 | S01 | v1.2 收益非独立统计显著；隔夜归因需对照 | 未做新统计宣称；统一门禁复算如实下调至 +842.2%/−22.1%/1.77；标签保持 `WEAK_EVIDENCE`；归因对照 NOT_RUN | **PARTIAL** | 研究排序 P2，不影响工程放行 |
 
 ## 结论
