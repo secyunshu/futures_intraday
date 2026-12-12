@@ -1,4 +1,7 @@
-# 预登记：MNQ v1.1 + d200 趋势闸门前瞻观察（v1.2 候选）
+# 预登记：MNQ v1.1 + d200 趋势闸门前瞻观察（v1.2 草案，历史）
+
+> **2026-12-12 起合并进 [统一前瞻观察协议](../../docs/live_readiness/FORWARD_OBSERVATION_PROTOCOL.md)。**
+> 本文件保留预登记历史；观察期判定以统一协议为准（12 周且 ≥20 笔往返，最长 24 周）。
 
 > **预登记时间**：2026-12-11（北京时间）｜**状态**：实现已完成并通过 doctor 预检（2026-12-11）；计划 2026-12-14 换月后启动并开始计时
 > **规则**：[RULES_TREND_GATE.md](../../docs/trend_lab/RULES_TREND_GATE.md)｜**回测证据**：[RESULTS.md](RESULTS.md)

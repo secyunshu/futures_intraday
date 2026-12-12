@@ -6,13 +6,17 @@ branch: fix/mnq-v12-prelive-readiness
 frozen_strategy_changed: false
 runtime_mode: PAPER_ONLY
 
-WP0 baseline:            PASS            docs/live_readiness/WP0_BASELINE.md
-WP1 gate async/failclosed: CODE_PASS     docs/live_readiness/PRELIVE_REMEDIATION_REPORT.md
-WP1 live-data verify:    BLOCKED_EXTERNAL (OpenD/App not running; not authorised to start)
-WP2 roll/parity:         CODE_PASS (oracle 134d; roll fail-closed)
-WP3 real execution:      BLOCKED_EXTERNAL (fake matrix documented)
-WP4 risk/observability:  PARTIAL (safety snapshot + health; external alerts NOT_RUN)
-WP5 replay/stress:       PARTIAL (unified replay + cost/missed matrix; latency/tick NOT_RUN)
-WP6 forward/release:     NOT_RUN
-L0..L8:                  NOT_MET -> PAPER_ONLY
+WP0 baseline:              PASS              docs/live_readiness/WP0_BASELINE.md
+WP1 gate async/failclosed: PASS (offline)    docs/live_readiness/PRELIVE_REMEDIATION_REPORT.md
+WP1 live-data verify:      PASS (fetch+UNKNOWN roll fail-closed; doctor off-hours quote expected)
+WP2 roll/parity:           CODE_PASS         docs/live_readiness/WP2_PARITY.md (134d oracle)
+WP2 G07 splice anchor:     PARTIAL/NOT_RUN   no 2017-2018 overlap data
+WP3 fake fault matrix:     PASS              E-T01..T12 mapped + single-exit test
+WP3 real broker:           BLOCKED_EXTERNAL  no qualification/native protection evidence
+WP4 safety/observability:  PARTIAL           safety.go + health; external alerts/heartbeat NOT_RUN
+WP5 unified replay:        PASS              600 trades, +842.2%, DD -22.1%, Sharpe 1.77
+WP5 stress:                PARTIAL           cost/margin/cap/missed done; latency/tick NOT_RUN
+WP6 forward protocol:      PASS (frozen)      docs/live_readiness/FORWARD_OBSERVATION_PROTOCOL.md
+WP6 observation start:     NOT_STARTED       12-14 roll gap review blocks gate (UNKNOWN)
+L0..L8:                    NOT_MET -> PAPER_ONLY
 ```

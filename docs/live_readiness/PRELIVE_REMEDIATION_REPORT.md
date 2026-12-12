@@ -105,3 +105,46 @@ G-T08 重试间隔 PASS；G-T09 旧 generation 不覆盖、旧 session 不授权
 ## 结论
 
 WP0 PASS；WP1 代码与离线测试 PASS、真实行情 BLOCKED_EXTERNAL；冻结策略参数零改动。发布决定：**PAPER_ONLY**。
+
+## WP6 前瞻/放行 — 协议已统一，观察 NOT_STARTED
+
+- 统一协议：[FORWARD_OBSERVATION_PROTOCOL.md](FORWARD_OBSERVATION_PROTOCOL.md)（2026-12-12 起生效）
+  - 最短 **12 周且 ≥20 笔完整往返**，最长 24 周；不足则报告样本不足、保持 PAPER_ONLY；
+  - 旧的 2 周/5 笔协议（`mnq-v11/FORWARD_PROTOCOL.md`）仅保留为**最小执行检查**，不再作为通过依据；
+  - 启动前置：owner 确认制品、doctor 通过（盘后 stale quote 记录不阻塞）、当前换月 gap 已复核、首根评估 bar/run_id 落盘；
+  - 变更重计规则：改门禁口径/数据完整性→按影响重计；纯日志修复由验收方判定。
+- 换月 gap 复核模板：[ROLL_GAP_REVIEW_TEMPLATE.md](ROLL_GAP_REVIEW_TEMPLATE.md)。**2026-12-14 MNQ2612→2703 切换 gap 尚未复核**，
+  在此之前门禁保持 UNKNOWN（禁止新仓），已有持仓保护/退出不受影响。
+- 放行矩阵与运维手册：[LIVE_READINESS_MATRIX.md](LIVE_READINESS_MATRIX.md)、[OPERATIONS_RUNBOOK.md](OPERATIONS_RUNBOOK.md)。
+
+## 最终验收报告（按计划 §10.1，真实填写）
+
+```text
+Baseline SHA / Review SHA:        ecf6689f / 2026-12-12 工作分支 HEAD
+Configuration / Dataset hashes:   sessions 2ed8495f…; nq_2019 59ec19e3…; mnq_ext 5ef34e0e…; roll_dates_rth b72c46be…
+Runtime mode:                     PAPER_ONLY (offline + read-only live data)
+Strategy invariants:              PASS (frozen rules/params unchanged; 冻结测试恒 UP 路径仍在)
+G01 async gate:                   PASS (离线测试 G-T01/03/04/05/06/07/08/09/T12)
+G02 sessions/completeness:        PASS (canonical calendar + strict window)
+G03 roll cutoff:                  PASS (close_timestamp; 单测)
+G04 Python/Go parity:             PASS (134 个评价日逐日一致，data_hash 一致)
+G05 roll coverage:                PASS (未复核切换 → UNKNOWN；12-14 gap BLOCKED_OWNER)
+G06 retry/generation:             PASS (单测)
+G07 2019 splice anchor:           PARTIAL/NOT_RUN (沿用原拼接，无重叠合约验证)
+WP3 fake fault matrix:            PASS (已映射 E-T01..T12 现有证据 + 单出口竞态测试)
+WP3 broker real capability:       BLOCKED_EXTERNAL (无资格/原生保护/只减仓证据)
+WP4 safety/observability:         PARTIAL (safety.json/health 已上线；外部告警/心跳 NOT_RUN)
+WP5 unified replay:               PASS (600 笔 +842.2% DD −22.1% Sharpe 1.77; 原报告未覆盖)
+WP5 stress:                       PARTIAL (成本/保证金/手数/漏信号完成; 延迟/tick 未运行)
+WP6 forward protocol:             PASS (统一并冻结); 观察 NOT_STARTED
+L0..L8:                           NOT_MET (见矩阵)
+Release decision:                 PAPER_ONLY；禁止真实交易，直到 L0–L8 全通过且 owner 书面批准
+```
+
+## 需要 owner 的动作
+
+1. **2026-12-14 换月后**：按模板复核 MNQ2703 gap 并更新 `roll_gaps.csv`（否则门禁保持 UNKNOWN）；
+2. 券商资格/原生 STOP+GTC/只减仓证据（L0/L3/L4）；
+3. 外部告警与主机心跳接入（L6）；
+4. 认可统一门禁口径下 v1.2 的更新证据（+842.2%/−22.1%/1.77），并决定是否仍以 v1.2 为 PAPER 标准；
+5. 授权启动观察期（12 周且 ≥20 笔）与后续验收。
