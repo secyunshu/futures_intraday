@@ -319,10 +319,10 @@ func doctor(a App, b *OpenD, trendGate bool) error {
 	}
 	gateInfo := any(nil)
 	if trendGate {
-		g := newTrendGate("", a)
-		st := g.Refresh(time.Now())
-		if st.Error != "" {
-			return fmt.Errorf("trend gate preflight failed: %s", st.Error)
+		g := newGateWorker("", a.RTHDailyCloses)
+		st, ok := g.RefreshOnce(context.Background())
+		if !ok {
+			return fmt.Errorf("trend gate preflight failed: %s", st.Reason)
 		}
 		gateInfo = st
 	}
@@ -464,9 +464,12 @@ func loop(ctx context.Context, o Options, e *Engine, a App, b *OpenD) error {
 	var watchStatus *WatchStatus
 	var watchAt time.Time
 	var equityCh <-chan equityPoint
-	var gate *trendGate
+	spyCh := make(chan []dayClose, 1)
+	spyBusy := false
+	var gate *gateWorker
 	if o.TrendGate {
-		gate = newTrendGate(o.Dir, a)
+		gate = newGateWorker(o.Dir, a.RTHDailyCloses)
+		gate.Start(ctx)
 	}
 	if watch := e.Watch; watch != nil {
 		ch := make(chan equityPoint, 8)
@@ -486,10 +489,24 @@ func loop(ctx context.Context, o Options, e *Engine, a App, b *OpenD) error {
 					break drain
 				}
 			}
-			if watch.spyDue(now) {
-				if days, spyErr := fetchSPY(a.Path); spyErr == nil {
+			select {
+			case days := <-spyCh:
+				spyBusy = false
+				if days != nil {
 					watch.setSPY(days)
 				}
+			default:
+			}
+			if watch.spyDue(now) && !spyBusy {
+				spyBusy = true
+				path := a.Path
+				go func() {
+					days, err := fetchSPY(path)
+					if err != nil {
+						days = nil
+					}
+					spyCh <- days
+				}()
 			}
 			if now.Sub(watchAt) >= time.Minute {
 				st := watch.Snapshot(now)
@@ -513,7 +530,7 @@ func loop(ctx context.Context, o Options, e *Engine, a App, b *OpenD) error {
 		}
 		var gateInfo *gateState
 		if gate != nil {
-			st := gate.Refresh(now)
+			st := gate.Snapshot()
 			gateInfo = &st
 		}
 		status, protected, err := m.cycle(o, e, a, now, gate)
@@ -547,8 +564,8 @@ func loop(ctx context.Context, o Options, e *Engine, a App, b *OpenD) error {
 	}
 }
 
-func (m *Monitor) cycle(o Options, e *Engine, a App, now time.Time, gates ...*trendGate) (string, bool, error) {
-	var gate *trendGate
+func (m *Monitor) cycle(o Options, e *Engine, a App, now time.Time, gates ...*gateWorker) (string, bool, error) {
+	var gate *gateWorker
 	if len(gates) > 0 {
 		gate = gates[0]
 	}
@@ -667,9 +684,15 @@ func (m *Monitor) cycle(o Options, e *Engine, a App, now time.Time, gates ...*tr
 		return "bar_evaluated", false, nil
 	}
 	if gate != nil {
-		st := gate.State()
+		st := gate.Snapshot()
+		if !st.Valid {
+			return "trend_gate_unknown", false, nil
+		}
 		if !st.Up {
 			return "trend_gate_blocked", false, nil
+		}
+		if !gateAllows(st, now) {
+			return "trend_gate_stale", false, nil
 		}
 	}
 	now = time.Now().In(eastern)

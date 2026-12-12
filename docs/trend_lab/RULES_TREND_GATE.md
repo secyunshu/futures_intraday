@@ -75,7 +75,18 @@
   4. 预登记的前瞻观察开始并记录起点（见 [FORWARD_PROTOCOL.md](../research/trend_direction_20261211/FORWARD_PROTOCOL.md)）。
 - 任何参数或口径修改 = 新的候选版本，需重新预登记，不能在观察期内调整。
 
-## 6. 实现与发布状态（2026-12-11，Go 模拟盘）
+## 6. 实现与发布状态
+
+### 6.1 2026-12-12 整改（WP1，PAPER 仍未放行）
+
+- 门禁改为**后台 worker**：历史拉取/分页/校验/计算不在交易主循环；主循环只读 `atomic.Pointer` 快照。
+- 数据完整性：使用 canonical 日历 `mnq-v11/sessions_full.csv`（XNYS 完整 16:00 session，半日市排除，版本 `xnsy-2018-2027-2ed8495f`）；倒推 200 个 `<D` session，每个必须有一条合法 16:00 bar；缺失/冲突/非法 → **UNKNOWN**（阻断新仓，不回退旧 UP）。
+- 仅当 `valid && session==当前评价 session && UP` 才允许开多；新 session 未刷新返回 `trend_gate_stale`。
+- 换月复权改按真实 close_timestamp 与 09:45 切点比较（WP2 将做独立 Oracle 复核）。
+- 隔夜漂移监控已于 2026-12-12 移除。
+- 真实行情路径本轮因 OpenD/App 未运行 **BLOCKED_EXTERNAL**，见 `docs/live_readiness/PRELIVE_REMEDIATION_REPORT.md`。
+
+### 6.2 2026-12-11 实现（Go 模拟盘，历史记录）
 
 - **代码**（`mnq-v11/`）：
   - `gate.go`：`roll_gaps.csv`（内嵌，17 次换月超额缺口）、`RTHDailyCloses()`（15m 主连历史分页 → 每 session 16:00 收盘）、`computeGate()`（PIT、SMA200、相等/缺失→DOWN）、`trendGate`（每个 session 缓存一次，失败 10 分钟重试）。
