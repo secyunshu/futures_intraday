@@ -158,6 +158,11 @@ Release decision:                 PAPER_ONLY；禁止真实交易，直到 L0–
 所有验证均在分支 `fix/mnq-v12-prelive-readiness`，未合入 `main`，未启动/停止模拟服务，未接触真实账户。
 完整 Go 测试：`go vet` 0；`go test -race ./...` PASS。
 
+## 逐项发现矩阵
+
+见 [FINDINGS_MATRIX.md](FINDINGS_MATRIX.md)：G01–G06/E03 PASS；G05/E02/R01/M01/S01 PARTIAL；G07 NOT_RUN；
+E01/E04 BLOCKED_EXTERNAL。所有可在本会话完成的工程项已收口。
+
 ## 需要 owner 的动作
 
 1. **2026-12-14 换月后**：按模板复核 MNQ2703 gap 并更新 `roll_gaps.csv`（否则门禁保持 UNKNOWN）；
