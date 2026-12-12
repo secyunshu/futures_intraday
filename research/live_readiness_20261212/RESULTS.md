@@ -41,6 +41,7 @@
 - **F04**：审计发现并补入 2019–2020 的 4 次换月缺口（见 [F04_ROLL_SCHEDULE.md](F04_ROLL_SCHEDULE.md)）；
   200 日窗口内换月计划完整性检查已上线；12-14 为 pending，复核前门禁 UNKNOWN。
 - 上述结果标记为 **PROVISIONAL**，待独立复审确认。
+- **F03**：退出侧完整链 4 场景 PASS；入场侧信号链 NOT_RUN（见 F03_INTEGRATION.md）。
 
 ## 未运行（诚实标注）
 
