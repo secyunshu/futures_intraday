@@ -8,11 +8,12 @@ import (
 )
 
 type testBroker struct {
-	pos     BrokerPosition
-	orders  []BrokerOrder
-	changes []Intent
-	err     error
-	cancels int
+	pos       BrokerPosition
+	orders    []BrokerOrder
+	changes   []Intent
+	err       error
+	cancelErr error
+	cancels   int
 }
 
 func (b *testBroker) Snapshot() (BrokerSnapshot, error) {
@@ -29,7 +30,7 @@ func (b *testBroker) Place(i Intent) (string, error) {
 
 func (b *testBroker) Cancel(string) error {
 	b.cancels++
-	return nil
+	return b.cancelErr
 }
 
 func newTestEngine(t *testing.T, b *testBroker) *Engine {

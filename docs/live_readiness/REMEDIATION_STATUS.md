@@ -11,7 +11,7 @@ WP1 gate async/failclosed: PASS (offline)    docs/live_readiness/PRELIVE_REMEDIA
 WP1 live-data verify:      PASS (fetch+UNKNOWN roll fail-closed; doctor off-hours quote expected)
 WP2 roll/parity:           CODE_PASS         docs/live_readiness/WP2_PARITY.md (134d oracle)
 WP2 G07 splice anchor:     PARTIAL/NOT_RUN   no 2017-2018 overlap data
-WP3 fake fault matrix:     PASS              E-T01..T12 mapped + single-exit test
+WP3 fake fault matrix:     PASS              E-T01..T12 mapped + single-exit + cancel-timeout tests
 WP3 real broker:           BLOCKED_EXTERNAL  no qualification/native protection evidence
 WP4 safety/observability:  PARTIAL           safety enforced as entry interlock; local ops alerts; external alerts/heartbeat NOT_RUN
 WP5 unified replay:        PASS              600 trades, +842.2%, DD -22.1%, Sharpe 1.77

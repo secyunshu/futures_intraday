@@ -70,7 +70,7 @@ G-T08 重试间隔 PASS；G-T09 旧 generation 不覆盖、旧 session 不授权
 | E-T01 入场 ACK 丢失 | `TestUnknownBuyIsReconciledByRemarkWithoutResubmit`、`TestLostAckAndRestartAcrossPartialEntryAndPartialExitPreserveOnlyOwnedLots` |
 | E-T02 部分成交后保护 | `TestRepairPartialBuyAndSellKeepOnlyRemainingQuantityProtected` |
 | E-T03 退出/止损竞态 | `TestForwardLossCountsWholePositionAcrossSplitExits` + 新增 `TestStopAndScheduledExitSubmitSingleOrder`（第二次退出被 pending 守卫拒绝，只发一单） |
-| E-T04 撤单超时 | 部分覆盖（本地保护为 paper 语义，无券商撤单）；real 语义 BLOCKED_EXTERNAL |
+| E-T04 撤单超时 | 新增 `TestCancelErrorSurfacesAndDoesNotStackOrders`（撤单失败必须暴露、保留 pending、不叠加新单/重试遵守 6s backoff）；真实撤单超时语义 BLOCKED_EXTERNAL |
 | E-T05 重复/乱序回执 | `TestRepairTradeDuringSlowBrokerReadIsNotDiscarded`、`TestRepairRestoresKnownHistoricalTerminalOrderAfterLostResponse` |
 | E-T06 部分平仓剩 1 手 | `TestRepairPartialBuyAndSellKeepOnlyRemainingQuantityProtected` |
 | E-T07 crash 恢复 | `TestLostAckAndRestartAcrossPartialEntryAndPartialExitPreserveOnlyOwnedLots`、`TestRepairProvenUnsentOrderDoesNotLeavePermanentPending` |
@@ -142,6 +142,20 @@ WP6 forward protocol:             PASS (统一并冻结); 观察 NOT_STARTED
 L0..L8:                           NOT_MET (见矩阵)
 Release decision:                 PAPER_ONLY；禁止真实交易，直到 L0–L8 全通过且 owner 书面批准
 ```
+
+## 证据索引（提交与验证分类）
+
+| 内容 | 提交 | 验证分类 |
+|---|---|---|
+| WP0 基线 / WP1 async fail-closed gate | `75c2ebc` | PASS（离线测试 + live read-only fetch；doctor 盘后 quote 预期不通过） |
+| WP2 canonical daily / parity / roll fail-closed | `023c14c` | PASS（134 日 Oracle）；G07 PARTIAL/NOT_RUN |
+| WP3/WP4 fake matrix + safety snapshot | `900f6bf` | PASS（fake）；真实券商 BLOCKED_EXTERNAL |
+| WP4 联锁执行 + 本地告警 | `911a642` | PARTIAL（本地）；外部告警/心跳 NOT_RUN |
+| WP5 统一门禁复算 + 压力 | `5003dac` | PASS（回放+成本/漏信号）；延迟/tick NOT_RUN |
+| WP6 统一协议/矩阵/手册/验收 | `02833af` | PASS（文档）；观察 NOT_STARTED |
+
+所有验证均在分支 `fix/mnq-v12-prelive-readiness`，未合入 `main`，未启动/停止模拟服务，未接触真实账户。
+完整 Go 测试：`go vet` 0；`go test -race ./...` PASS。
 
 ## 需要 owner 的动作
 

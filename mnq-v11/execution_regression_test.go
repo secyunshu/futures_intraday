@@ -194,3 +194,27 @@ func TestStopAndScheduledExitSubmitSingleOrder(t *testing.T) {
 		t.Fatalf("exit intent must stay durable, got %+v", e.State.Pending)
 	}
 }
+
+func TestCancelErrorSurfacesAndDoesNotStackOrders(t *testing.T) {
+	now := et("2026-12-07 10:45:05")
+	b := &testBroker{cancelErr: errors.New("cancel timeout")}
+	e := newTestEngine(t, b)
+	if err := e.Enter("ORB", 26490, 2, now); err != nil {
+		t.Fatal(err)
+	}
+	b.orders = []BrokerOrder{{ID: "paper-id", Remark: e.State.Pending.Remark, Status: 5}}
+	if err := e.Reconcile(now.Add(16 * time.Second)); err == nil {
+		t.Fatal("a failed cancel must surface, not be assumed successful")
+	}
+	if b.cancels != 1 || len(b.changes) != 1 || e.State.Pending == nil {
+		t.Fatalf("failed cancel must keep the durable intent and send nothing else: cancels=%d changes=%d state=%+v",
+			b.cancels, len(b.changes), e.State)
+	}
+	// Inside the 6s cancel backoff it must not retry-or-stack; still no new order.
+	if err := e.Reconcile(now.Add(17 * time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	if b.cancels != 1 || len(b.changes) != 1 {
+		t.Fatalf("cancel retry must respect the backoff: cancels=%d changes=%d", b.cancels, len(b.changes))
+	}
+}
