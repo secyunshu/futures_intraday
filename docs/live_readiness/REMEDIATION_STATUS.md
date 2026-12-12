@@ -13,7 +13,7 @@ WP2 roll/parity:           CODE_PASS         docs/live_readiness/WP2_PARITY.md (
 WP2 G07 splice anchor:     PARTIAL/NOT_RUN   no 2017-2018 overlap data
 WP3 fake fault matrix:     PASS              E-T01..T12 mapped + single-exit test
 WP3 real broker:           BLOCKED_EXTERNAL  no qualification/native protection evidence
-WP4 safety/observability:  PARTIAL           safety.go + health; external alerts/heartbeat NOT_RUN
+WP4 safety/observability:  PARTIAL           safety enforced as entry interlock; local ops alerts; external alerts/heartbeat NOT_RUN
 WP5 unified replay:        PASS              600 trades, +842.2%, DD -22.1%, Sharpe 1.77
 WP5 stress:                PARTIAL           cost/margin/cap/missed done; latency/tick NOT_RUN
 WP6 forward protocol:      PASS (frozen)      docs/live_readiness/FORWARD_OBSERVATION_PROTOCOL.md

@@ -11,7 +11,7 @@
 | L3 | 券商原生保护真实证据（跨夜/夜盘/离线） | BLOCKED_EXTERNAL | 仅 paper 本地结构止损；无 STOP/GTC 真实证据 |
 | L4 | 定时退出与止损竞态、只减仓、部分成交/无主仓位券商证据 | BLOCKED_EXTERNAL | 离线 fake 覆盖多场景（见 WP3 映射），无券商证据 |
 | L5 | 名义/保证金/实盘风险边界及费用、强平压力 owner 批准 | NOT_RUN | 需 owner 定义的账户白名单/试验上限 |
-| L6 | 执行故障演习、独立告警、回滚/恢复手册通过 | PARTIAL | safety 快照 + 运维手册已上线；外部告警/主机心跳未接，演练未做 |
+| L6 | 执行故障演习、独立告警、回滚/恢复手册通过 | PARTIAL | safety 快照已作为 entry interlock 执行；ops_check/watchdog 本地告警；**外部**告警/跨主机心跳未接，演练未做 |
 | L7 | 前瞻模拟达到冻结样本/周期 | NOT_STARTED | 统一协议已冻结（12 周且 ≥20 笔）；12-14 后开始，当前门禁 UNKNOWN（roll gap 未复核） |
 | L8 | 策略统计、压力测试、剩余风险人工复审 | NOT_RUN | 待 WP5 统一门禁重跑 |
 

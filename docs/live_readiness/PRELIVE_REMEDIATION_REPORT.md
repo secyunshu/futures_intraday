@@ -88,7 +88,9 @@ G-T08 重试间隔 PASS；G-T09 旧 generation 不覆盖、旧 session 不授权
 - `health.json` 新增 `strategy/version/git_sha/run_id/safety`；事件 `strategy` 标识改为 `mnq-v1.2`。
 - 联锁语义：gate UNKNOWN/DOWN/STALE、pending、position、protection_missing 任一存在 → `blocked=true`（防御性记录；cycle 中原有检查仍然先执行），**不阻断**已有仓位的止损/退出。
 - 测试：`TestSafetyInterlockGateReasons`、`TestSafetyInterlockPendingAndPosition`、`TestStrategyIdentity`。
-- 未完成：外部告警/主机心跳（L6）、购买力/保证金字段经济含义核对（R01，需真实账户只读证据）、盘中/日末双口径回撤与 Sharpe 口径修正、Runbook 演练。
+- 联锁已**实际执行**：`Monitor.cycle` 在 gate 检查后调用同一 `buildSafety` 快照，`blocked` 时返回 `entry_interlocked`（防御纵深；原 pending/position/行情检查仍先行），不触碰持仓保护/退出。
+- 本地可观测：`ops_check.sh` 增加 `[安全]` 行（blocked/gate/pending_age/protection/run_id/git_sha）与告警；`watchdog.sh` 记录安全状态变化。
+- 未完成：**外部**告警/跨主机心跳（L6）、购买力/保证金字段经济含义核对（R01，需真实账户只读证据）、盘中/日末双口径回撤与 Sharpe 口径修正、Runbook 实操演练。
 
 ## WP6 前瞻/放行 — NOT_RUN
 

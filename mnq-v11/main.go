@@ -64,7 +64,7 @@ type Health struct {
 }
 
 func emit(level, name, contract string, data any) {
-	_ = json.NewEncoder(os.Stdout).Encode(Event{time.Now().In(eastern), level, name, "mnq_v1.1", contract, data})
+	_ = json.NewEncoder(os.Stdout).Encode(Event{time.Now().In(eastern), level, name, strategyID, contract, data})
 }
 
 func parse() (Options, error) {
@@ -715,6 +715,11 @@ func (m *Monitor) cycle(o Options, e *Engine, a App, now time.Time, gates ...*ga
 		}
 		if !gateAllows(st, now) {
 			return "trend_gate_stale", false, nil
+		}
+		if sn := buildSafety(now, e, "", true, st, e.State.Position != nil); sn.Blocked {
+			// Defence in depth: the same snapshot that health.json exposes must
+			// refuse new entries. Position/exit handling already ran above.
+			return "entry_interlocked", false, nil
 		}
 	}
 	now = time.Now().In(eastern)
