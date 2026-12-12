@@ -2,6 +2,17 @@
 
 触发：`trend_gate.valid=false` 且 reason 为 `roll gap table ... no reviewed gap for the <date> switch`。
 
+## 工具
+
+```bash
+# 历史回验 / 切换后复核（read-only，不写表）：
+python research/live_readiness_20261212/roll_gap_review.py                      # 17 次历史换月自检
+python research/live_readiness_20261212/roll_gap_review.py --date 2026-12-14 --fetch
+```
+
+方法验证记录：[research/live_readiness_20261212/ROLL_GAP_REVIEW_EVIDENCE.md](../../research/live_readiness_20261212/ROLL_GAP_REVIEW_EVIDENCE.md)
+（17/17 历史复现；App 数据对 2026-09-14 复现历史值 283.240219，差 <1e-6）。
+
 ## 步骤
 1. **确认切换**：记录 provider 主连切换日、旧/新合约代码、可用时间（ET/UTC）、数据源标识。
 2. **取证据**：切换日前后旧合约与新合约的同一时段（至少切换前最后 1 个完整 session 与切换后首个完整 session）15m 收盘。

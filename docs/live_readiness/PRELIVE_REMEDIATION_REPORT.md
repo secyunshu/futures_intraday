@@ -50,7 +50,8 @@ G-T08 重试间隔 PASS；G-T09 旧 generation 不覆盖、旧 session 不授权
 - 真实数据：OpenD/App 获授权运行；历史拉取成功（21.9s，限速 700ms/request）；
   评价 session 2026-12-14 因缺该日主连切换 gap → **UNKNOWN fail-closed**（预期）。
 - G07 2019 拼接：本地无 2017–2018/重叠数据 → **NOT_RUN**。
-- 12-14 实际 switch gap 需切换后采集复核 → **BLOCKED_OWNER/DATA**。
+- 12-14 实际 switch gap 需切换后采集复核 → **BLOCKED_OWNER/DATA**；复核脚本已就绪并验证
+  （[ROLL_GAP_REVIEW_EVIDENCE.md](../../research/live_readiness_20261212/ROLL_GAP_REVIEW_EVIDENCE.md)）。
 
 ## WP5 回测复现/压力 — 部分 PASS（见 research/live_readiness_20261212/RESULTS.md）
 
