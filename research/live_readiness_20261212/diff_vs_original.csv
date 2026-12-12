@@ -1,0 +1,6 @@
+metric,value,note
+gate_state_days_differing,9.0,"corrected canonical daily (16:00 only, close_timestamp roll) vs original d200"
+baseline_entries,600.0,original cached: 598
+baseline_ret_pct,842.2,original report +948.48% (2020-04-27..2026-12-10)
+baseline_max_dd,-22.09,original report -17.29%
+baseline_sharpe,1.77,original report 1.84

@@ -12,7 +12,7 @@ WP1 live-data verify:    BLOCKED_EXTERNAL (OpenD/App not running; not authorised
 WP2 roll/parity:         CODE_PASS (oracle 134d; roll fail-closed)
 WP3 real execution:      BLOCKED_EXTERNAL (fake matrix documented)
 WP4 risk/observability:  PARTIAL (safety snapshot + health; external alerts NOT_RUN)
-WP5 replay/stress:       NOT_RUN
+WP5 replay/stress:       PARTIAL (unified replay + cost/missed matrix; latency/tick NOT_RUN)
 WP6 forward/release:     NOT_RUN
 L0..L8:                  NOT_MET -> PAPER_ONLY
 ```
