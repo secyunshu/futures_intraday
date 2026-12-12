@@ -42,7 +42,17 @@ G-T08 重试间隔 PASS；G-T09 旧 generation 不覆盖、旧 session 不授权
 - `sessions_full.csv` 由 exchange_calendars 4.13.2 XNYS 生成，覆盖 2018-01-02…2027-12-10；WP2 需补 2028 及半日市/CME 差异全量对照。
 - 门禁在 UNKNOWN 时不会回退到上一交易日 UP；状态写入 `trend_gate.json`（原子写，tmp+rename）。
 
-## WP2–WP6 — NOT_RUN（本轮范围外，后续按顺序）
+## WP2 换月/Parity — 离线 PASS，换月 gap 待复核
+
+- 见 [WP2_PARITY.md](WP2_PARITY.md)：Python `rth_daily` 修复（G04）、Go 复权改用 close_timestamp（G03）、
+  全精度 gap 表 + roll coverage fail-closed（G05）、版本号由内嵌字节哈希派生。
+- 独立 Python Oracle vs Go：134 个评价日 close/sma200/delta <1e-6、state 100%、data_hash 逐日一致。
+- 真实数据：OpenD/App 获授权运行；历史拉取成功（21.9s，限速 700ms/request）；
+  评价 session 2026-12-14 因缺该日主连切换 gap → **UNKNOWN fail-closed**（预期）。
+- G07 2019 拼接：本地无 2017–2018/重叠数据 → **NOT_RUN**。
+- 12-14 实际 switch gap 需切换后采集复核 → **BLOCKED_OWNER/DATA**。
+
+## WP3–WP6 — NOT_RUN（后续按顺序）
 
 | WP | 状态 | 备注 |
 |---|---|---|

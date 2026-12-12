@@ -9,7 +9,7 @@ runtime_mode: PAPER_ONLY
 WP0 baseline:            PASS            docs/live_readiness/WP0_BASELINE.md
 WP1 gate async/failclosed: CODE_PASS     docs/live_readiness/PRELIVE_REMEDIATION_REPORT.md
 WP1 live-data verify:    BLOCKED_EXTERNAL (OpenD/App not running; not authorised to start)
-WP2 roll/parity:         NOT_RUN
+WP2 roll/parity:         CODE_PASS (oracle 134d; roll fail-closed)
 WP3 real execution:      BLOCKED_EXTERNAL
 WP4 risk/observability:  NOT_RUN
 WP5 replay/stress:       NOT_RUN

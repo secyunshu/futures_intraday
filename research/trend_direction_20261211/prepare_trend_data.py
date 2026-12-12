@@ -38,12 +38,33 @@ sys.path.insert(0, str(REPO / "data"))
 from engine import FIELDS, X  # noqa: E402
 
 
+CANONICAL_SESSIONS = REPO / "mnq-v11/sessions_full.csv"
+
+
 def rth_daily(bars: pd.DataFrame) -> pd.Series:
-    """Last RTH close (16:00 bar) per session."""
+    """Canonical RTH daily close: exactly the 16:00 bar of a full NYSE session.
+
+    Fixed 2026-12-12 (WP2/G04): the old implementation used the last bar inside
+    the 09:45-16:00 window, so half-days supplied a 13:00 close and any missing
+    16:00 bar silently reused an earlier bar. Now each session must carry exactly
+    one 16:00:00 bar; half-days and CME-only sessions are excluded; conflicting
+    duplicates fail closed.
+    """
     rth = bars.between_time("09:45", "16:00")
-    closes = rth.groupby(rth.index.normalize()).close.last()
+    at16 = rth[rth.index.strftime("%H:%M") == "16:00"]
+    if at16.empty:
+        return pd.Series(dtype=float)
+
+    def _one(values: pd.Series) -> float:
+        uniq = values.unique()
+        if len(uniq) != 1:
+            raise ValueError(f"conflicting 16:00 closes for one session: {uniq[:3]}")
+        return float(uniq[0])
+
+    closes = at16.groupby(at16.index.normalize()).close.apply(_one)
     closes.index = pd.DatetimeIndex(closes.index).normalize()
-    return closes
+    canonical = pd.to_datetime(pd.read_csv(CANONICAL_SESSIONS, header=None)[0])
+    return closes[closes.index.isin(set(canonical))].sort_index()
 
 
 def load_15m(path: Path) -> pd.DataFrame:

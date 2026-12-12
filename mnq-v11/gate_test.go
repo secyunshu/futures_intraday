@@ -315,3 +315,32 @@ func TestConcurrentSnapshotReads(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+func TestGateVersionsTrackArtefacts(t *testing.T) {
+	if len(gateCalendarVersion) < 20 || gateCalendarVersion[:4] != "cal-" {
+		t.Fatalf("calendar version not derived from bytes: %q", gateCalendarVersion)
+	}
+	if len(gateRollVersion) < 20 || gateRollVersion[:5] != "roll-" {
+		t.Fatalf("roll version not derived from bytes: %q", gateRollVersion)
+	}
+}
+
+func TestRollCoverageFailsClosedAtUnreviewedSwitch(t *testing.T) {
+	cal := mustCalendar(t)
+	gaps, err := loadRollGaps()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The embedded table ends at 2026-09-14; the next quarterly switch is
+	// 2026-12-14, which must be UNKNOWN until the gap is reviewed.
+	okSession := at("2026-12-11", "00:00")
+	if err := checkRollCoverage(gaps, okSession); err != nil {
+		t.Fatalf("pre-switch session must pass: %v", err)
+	}
+	if err := checkRollCoverage(gaps, at("2026-12-14", "00:00")); err == nil {
+		t.Fatal("unreviewed 2026-12-14 switch must fail closed")
+	}
+	if _, err := computeGate(barsFor(t, cal, at("2026-12-14", "00:00"), rising), gaps, cal, at("2026-12-14", "08:00")); err == nil {
+		t.Fatal("computeGate must return UNKNOWN at an unreviewed switch")
+	}
+}

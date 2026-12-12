@@ -41,17 +41,30 @@ var sessionsCSV string
 const (
 	gateSMA          = 200
 	mainSymbol       = "US.MNQmain"
-	gateLookback     = 400 * 24 * time.Hour
+	gateLookback     = 310 * 24 * time.Hour
 	gateRetry        = 10 * time.Minute
 	gateTick         = 10 * time.Second
 	gateFetchTimeout = 90 * time.Second
+	// request_history_kl is capped at 60 calls / 30 s by the provider.
+	historyMinInterval = 700 * time.Millisecond
 )
 
-// Version identifiers are pinned to the embedded artefacts (see WP0 baseline).
+// Artefact versions are derived from the embedded bytes so any edit to the
+// calendar or roll table changes the provenance recorded in every snapshot.
 var (
-	gateCalendarVersion = "xnsy-2018-2027-2ed8495f"
-	gateRollVersion     = "roll-282449c05bb39d30"
+	gateCalendarVersion string
+	gateRollVersion     string
 )
+
+func init() {
+	gateCalendarVersion = "cal-" + shortHash(sessionsCSV)
+	gateRollVersion = "roll-" + shortHash(rollGapCSV)
+}
+
+func shortHash(s string) string {
+	h := sha256.Sum256([]byte(s))
+	return hex.EncodeToString(h[:])[:16]
+}
 
 type dailyClose struct {
 	Session   time.Time // NYSE session date at 00:00 ET
@@ -126,7 +139,11 @@ func loadRollGaps() ([]rollGap, error) {
 		if err != nil || math.IsNaN(gap) || math.IsInf(gap, 0) {
 			return nil, fmt.Errorf("roll_gaps invalid gap %q", row[1])
 		}
-		out = append(out, rollGap{Cutoff: at(day.Format(dateLayout), "09:45"), Gap: gap})
+		cutoff := at(day.Format(dateLayout), "09:45")
+		if len(out) > 0 && !cutoff.After(out[len(out)-1].Cutoff) {
+			return nil, fmt.Errorf("roll_gaps not strictly increasing at %s", day.Format(dateLayout))
+		}
+		out = append(out, rollGap{Cutoff: cutoff, Gap: gap})
 	}
 	if len(out) == 0 {
 		return nil, errors.New("empty roll gap table")
@@ -190,6 +207,23 @@ func expectedSessions(cal []time.Time, session time.Time) ([]time.Time, error) {
 		return nil, fmt.Errorf("calendar has only %d sessions before %s, need %d", i, session.Format(dateLayout), gateSMA)
 	}
 	return cal[i-gateSMA : i], nil
+}
+
+// checkRollCoverage fails closed once the evaluation session reaches the next
+// quarterly main-contract switch that the reviewed gap table does not cover.
+// The gap is required exactly when the provider starts stitching the new
+// contract, so earlier sessions remain valid.
+func checkRollCoverage(gaps []rollGap, session time.Time) error {
+	if len(gaps) == 0 {
+		return errors.New("roll gap table empty")
+	}
+	last := gaps[len(gaps)-1].Cutoff
+	next := rollDate(time.Date(last.Year(), last.Month(), 1, 0, 0, 0, 0, eastern).AddDate(0, 3, 0))
+	if !session.Before(next) {
+		return fmt.Errorf("roll gap table ends at %s and has no reviewed gap for the %s switch",
+			last.Format(dateLayout), next.Format(dateLayout))
+	}
+	return nil
 }
 
 func finite(v float64) bool { return !math.IsNaN(v) && !math.IsInf(v, 0) }
@@ -259,6 +293,9 @@ func computeGate(bars []dailyClose, gaps []rollGap, cal []time.Time, now time.Ti
 	}
 	expected, err := expectedSessions(cal, session)
 	if err != nil {
+		return gateState{}, err
+	}
+	if err := checkRollCoverage(gaps, session); err != nil {
 		return gateState{}, err
 	}
 	byDay, err := validateDaily(bars, expected)
@@ -364,6 +401,7 @@ func (a App) RTHDailyCloses(ctx context.Context, begin, end time.Time) ([]dailyC
 	const page = 900
 	all := make([]rawHistoryBar, 0, 4096)
 	start := begin
+	requests := 0
 	for start.Before(end) {
 		if err := ctx.Err(); err != nil {
 			return nil, err
@@ -377,6 +415,14 @@ func (a App) RTHDailyCloses(ctx context.Context, begin, end time.Time) ([]dailyC
 			if err := ctx.Err(); err != nil {
 				return nil, err
 			}
+			if requests > 0 {
+				select {
+				case <-ctx.Done():
+					return nil, ctx.Err()
+				case <-time.After(historyMinInterval):
+				}
+			}
+			requests++
 			args := []string{
 				"request-history-kl", "--symbol", mainSymbol, "--kl-type", "7", "--rehab-type", "0",
 				"--begin-time", start.Format("2006-01-02"), "--end-time", chunkEnd.Format("2006-01-02"),
