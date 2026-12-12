@@ -20,7 +20,9 @@
 | M01 | watch stop 只读、执行安全/门禁错误需显式告警 | `safety.go` 升级为 **entry interlock**；health 增 version/git_sha/run_id；ops_check/watchdog 本地告警；外部告警未接 | **PARTIAL** | 外部告警/跨主机心跳 NOT_RUN |
 | F01 | Python/Go 全语义一致性 | 全历史 1653/1653 状态一致、数值相等；异常输入两端 UNKNOWN；双重复权 bug 已修 | **PASS** | PROVISIONAL 待复审 |
 | F02 | 交易差异完整对账 | added 3 / removed 1 / matched 597；笔数与 PnL 桥完全对平 | **PASS** | 已完成 |
-| F03 | 门禁异步全链路测试 | 退出侧 4 个完整链场景 PASS（阻塞 fetch 下止损/定时退出、陈旧 UP+持仓、行情故障）；入场侧信号链 NOT_RUN | **PARTIAL** | 入场侧 fake App 信号构造未实现 |
+| F03 | 门禁异步全链路测试 | 退出侧 4 场景 + **入场侧 4 场景全链 PASS**（UNKNOWN/DOWN/旧UP 零开仓；当前 UP 正常下单） | **PASS** | 已完成 |
+| A | 换月覆盖保护强化 | 应有季度记录缺失、历史记录删除、孤立 gap、2027Q1 未登记 → 均 UNKNOWN；Python 同步 | **PASS** | 已完成 |
+| B | Parity 强化 | 状态/close/SMA 任一不一致即失败；评价日完整性校验；全精度输入统一；评价日 bar 缺失/存在不影响、重复输入幂等/冲突失败 | **PASS** | 已完成 |
 | F04 | 窗口内换月完整性 | 计划/gap 完整性规则 + 4 条历史缺口补录；12-14 pending | **PASS（12-14 待审）** | owner 审核 |
 | F05 | 证据整理 | 文档/矩阵/日志已更新，全部 PASS 附代码与测试定位 | **PASS** | 最终 SHA 待提交 |
 | S01 | v1.2 收益非独立统计显著；隔夜归因需对照 | 未做新统计宣称；统一门禁复算如实下调至 +842.2%/−22.1%/1.77；标签保持 `WEAK_EVIDENCE`；归因对照 NOT_RUN | **PARTIAL** | 研究排序 P2，不影响工程放行 |

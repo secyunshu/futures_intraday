@@ -31,6 +31,15 @@ def main() -> None:
                    cwd=REPO/"mnq-v11", env=env, check=True, capture_output=True, text=True)
     go = pd.read_csv(go_out, parse_dates=["evaluation_session"])
     cal, gaps = oracle.load_calendar(), oracle.load_gaps()
+    # Evaluation-date completeness: every canonical session in the replay range
+    # must appear exactly once and in order.
+    last = pd.Timestamp(daily.index.max())
+    expected_dates = [s.strftime("%Y-%m-%d") for s in cal if pd.Timestamp("2020-04-27") <= s <= last]
+    got_dates = go.evaluation_session.dt.strftime("%Y-%m-%d").tolist()
+    if got_dates != expected_dates:
+        missing = sorted(set(expected_dates) - set(got_dates))
+        extra = sorted(set(got_dates) - set(expected_dates))
+        raise SystemExit(f"evaluation date set mismatch: missing={missing[:5]} extra={extra[:5]}")
     # The oracle must consume exactly what Go received (fixture values at 2dp).
     fixed = pd.read_csv(fixture, parse_dates=["session"]).set_index("session")["raw_close"]
     daily = fixed
@@ -66,6 +75,8 @@ def main() -> None:
     if len(mismatch):
         print(mismatch.head(10).to_string(index=False))
         raise SystemExit(1)
+    if not (close_ok and sma_ok):
+        raise SystemExit("numeric close/SMA parity failed")
 
 if __name__ == "__main__":
     main()

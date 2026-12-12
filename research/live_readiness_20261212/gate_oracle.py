@@ -49,10 +49,37 @@ def load_schedule() -> pd.DataFrame:
     return s
 
 
+def quarter_key(ts: pd.Timestamp) -> str:
+    return f"{ts.year}Q{(ts.month - 1) // 3 + 1}"
+
+
+def quarterly_expiries(window_start: pd.Timestamp, session: pd.Timestamp) -> list[pd.Timestamp]:
+    out = []
+    m = pd.Timestamp(year=window_start.year, month=window_start.month, day=1) - pd.DateOffset(months=1)
+    while m <= session:
+        if m.month % 3 == 0:
+            expiry = third_friday(m.year, m.month)
+            if not (expiry - pd.Timedelta(days=9) > session or expiry < window_start):
+                out.append(expiry)
+        m = m + pd.DateOffset(months=1)
+    return out
+
+
 def check_schedule(gaps: pd.DataFrame, schedule: pd.DataFrame, window_start: pd.Timestamp, session: pd.Timestamp) -> None:
     if schedule.switch_date.iloc[0] > window_start:
         raise GateUnknown("roll schedule does not cover the window start")
+    by_quarter = schedule.switch_date.map(quarter_key).value_counts().to_dict()
+    for expiry in quarterly_expiries(window_start, session):
+        key = quarter_key(expiry)
+        if by_quarter.get(key, 0) == 0:
+            raise GateUnknown(f"roll schedule lacks a reviewed record for the {key} quarterly switch")
+        if by_quarter[key] > 1:
+            raise GateUnknown(f"roll schedule has duplicate records for the {key} quarterly switch")
     gap_days = set(gaps.roll_day.dt.normalize())
+    for day in gap_days:
+        match = schedule[schedule.switch_date.dt.normalize() == day]
+        if len(match) != 1 or match.status.iloc[0] != "reviewed_gap":
+            raise GateUnknown(f"orphan gap for {day.date()}")
     for r in schedule.itertuples():
         day = r.switch_date.normalize()
         if day <= window_start or day > session:

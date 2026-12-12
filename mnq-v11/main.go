@@ -416,6 +416,15 @@ type Monitor struct {
 	tape           Tape
 	via            string
 	recoveredEntry bool
+	// clock is injectable for integration tests; nil means the wall clock.
+	clock func() time.Time
+}
+
+func (m *Monitor) clockNow() time.Time {
+	if m.clock != nil {
+		return m.clock()
+	}
+	return time.Now().In(eastern)
 }
 
 func (m *Monitor) tick(a App) ([]Tick, error) {
@@ -722,7 +731,7 @@ func (m *Monitor) cycle(o Options, e *Engine, a App, now time.Time, gates ...*ga
 			return "entry_interlocked", false, nil
 		}
 	}
-	now = time.Now().In(eastern)
+	now = m.clockNow()
 	if !entryBar(now).Equal(end) {
 		return "entry_window_expired", false, errEntryWindowExpired
 	}

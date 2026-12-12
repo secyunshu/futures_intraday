@@ -367,3 +367,70 @@ func TestRollCoverageFailsClosedAtUnreviewedSwitch(t *testing.T) {
 		t.Fatal("computeGate must return UNKNOWN at an unreviewed switch")
 	}
 }
+
+func TestRollCoverageRequiresEveryQuarterlyRecord(t *testing.T) {
+	cal := mustCalendar(t)
+	gaps, err := loadRollGaps()
+	if err != nil {
+		t.Fatal(err)
+	}
+	schedule, err := loadRollSchedule()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 2027Q1 switch is not registered yet: any window reaching 2027-03 must fail.
+	sess := at("2027-04-15", "00:00")
+	win, err := expectedSessions(cal, sess)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := checkRollCoverage(gaps, schedule, win[0], sess); err == nil {
+		t.Fatal("unregistered 2027Q1 switch must fail closed")
+	}
+	// Deleting a historical quarterly record must also fail closed.
+	sess = at("2023-04-14", "00:00")
+	win, _ = expectedSessions(cal, sess)
+	trimmed := make([]rollSwitch, 0, len(schedule))
+	for _, sw := range schedule {
+		if sw.Date.Format(dateLayout) != "2023-03-13" {
+			trimmed = append(trimmed, sw)
+		}
+	}
+	if err := checkRollCoverage(gaps, trimmed, win[0], sess); err == nil {
+		t.Fatal("deleted 2023Q1 schedule record must fail closed")
+	}
+	// A gap without a matching reviewed_gap schedule record is an orphan.
+	sess = at("2026-12-11", "00:00")
+	win, _ = expectedSessions(cal, sess)
+	orphan := append(append([]rollGap{}, gaps...), rollGap{Cutoff: at("2026-10-15", "09:45"), Gap: 5})
+	if err := checkRollCoverage(orphan, schedule, win[0], sess); err == nil {
+		t.Fatal("orphan gap must fail closed")
+	}
+}
+
+func TestComputeGateDoesNotDependOnEvaluationDayBar(t *testing.T) {
+	cal := mustCalendar(t)
+	session := at("2026-12-11", "00:00")
+	gaps, _ := loadRollGaps()
+	now := at("2026-12-11", "08:00")
+	base := barsFor(t, cal, session, rising)
+	without, err := computeGate(base, gaps, cal, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A valid close for the evaluation day itself must be ignored (PIT).
+	withDay := append(append([]dailyClose{}, base...), dailyClose{
+		Session: session, CloseTime: at("2026-12-11", "16:00"), Close: 99999})
+	withState, err := computeGate(withDay, gaps, cal, now)
+	if err != nil {
+		t.Fatalf("evaluation-day bar must not break the gate: %v", err)
+	}
+	if withState.Up != without.Up || withState.Close != without.Close || withState.SMA != without.SMA {
+		t.Fatalf("evaluation-day close leaked into the gate: %+v vs %+v", withState, without)
+	}
+	// Duplicate bars with the same value are idempotent; conflicting ones fail.
+	same := append(append([]dailyClose{}, base...), base[0])
+	if _, err := computeGate(same, gaps, cal, now); err != nil {
+		t.Fatalf("identical duplicate must be idempotent: %v", err)
+	}
+}

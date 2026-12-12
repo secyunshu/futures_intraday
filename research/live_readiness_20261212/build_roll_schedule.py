@@ -89,7 +89,12 @@ def main() -> None:
             else:
                 rows.append({"switch_date": d, "excess_gap": round(excess, 10), "excess_pct": round(pct, 6),
                              "status": "reviewed_no_gap", "source": "audit/RTH+NQ-MNQ splice; method_version=2026-12-12"})
-    rows.append({"switch_date": pd.Timestamp("2026-12-14").date(), "excess_gap": None, "excess_pct": None,
+    # The provider has not switched yet, so a pre-switch detection in the same
+    # quarter is not a real switch; the pending CME record supersedes it.
+    pending = pd.Timestamp("2026-12-14").date()
+    pending_quarter = f"{pending.year}Q{(pending.month - 1) // 3 + 1}"
+    rows = [r for r in rows if f"{r['switch_date'].year}Q{(r['switch_date'].month - 1) // 3 + 1}" != pending_quarter]
+    rows.append({"switch_date": pending, "excess_gap": None, "excess_pct": None,
                  "status": "pending", "source": "CME roll date; gap must be reviewed after the switch"})
     sch = pd.DataFrame(rows).sort_values("switch_date").reset_index(drop=True)
     sch.to_csv(OUT, index=False)

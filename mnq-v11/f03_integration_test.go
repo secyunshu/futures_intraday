@@ -40,7 +40,7 @@ func newF03(t *testing.T, now time.Time, qty int, stop, price float64) *f03Env {
 			return nil, ctx.Err()
 		}
 	}
-	g := newGateWorker(t.TempDir(), fetch)
+	g := newGateWorker("", fetch)
 	g.now = func() time.Time { return now }
 	ctx, cancel := context.WithCancel(context.Background())
 	g.Start(ctx)

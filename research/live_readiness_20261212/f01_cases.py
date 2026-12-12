@@ -32,6 +32,15 @@ def main() -> None:
         b.loc[last_used] = bad
         r = oracle.state_for(b, cal, gaps, d)
         assert r["state"] == "UNKNOWN", (bad, r)
+    # evaluation-day close present or absent must not change the state (PIT)
+    d_close = pd.Timestamp("2026-12-11")
+    with_day = base.copy()
+    with_day.loc[d_close] = 12345.0
+    assert oracle.state_for(with_day, cal, gaps, d)["state"] == ok["state"]
+    without_day = base.drop(d_close, errors="ignore")
+    assert oracle.state_for(without_day, cal, gaps, d)["state"] == ok["state"]
+    # duplicate inputs are not representable in an indexed Series by contract;
+    # Go covers conflicting duplicates (fails closed) and identical duplicates.
     # unreviewed switch -> UNKNOWN
     r = oracle.state_for(base, cal, gaps, pd.Timestamp("2026-12-14"))
     assert r["state"] == "UNKNOWN" and "switch" in r["reason"], r

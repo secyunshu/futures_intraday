@@ -164,9 +164,14 @@ Release decision:                 PAPER_ONLY；禁止真实交易，直到 L0–
 |---|---|---|---|
 | F01 | Python/Go 门禁完整语义一致 | **PASS（PROVISIONAL）** | `F01_PARITY.md`：1,653/1,653 状态一致、数值逐日相等；异常输入两端 UNKNOWN；修复双重复权 |
 | F02 | 交易差异完整对账 | **PASS** | added 3 / removed 1 / matched 597；笔数桥 600、PnL 桥 −53,141.82 对平（`f02_*`） |
-| F03 | 门禁异步全链路测试 | **PARTIAL** | 退出侧 4 个完整链场景 PASS（`F03_INTEGRATION.md`）；入场侧信号链 NOT_RUN |
+| F03 | 门禁异步全链路测试 | **PASS** | 退出侧 4 场景 + 入场侧 4 场景（fake App 真实 ORB 信号）全链 PASS |
 | F04 | 窗口内换月完整性 | **PASS（12-14 pending）** | `F04_ROLL_SCHEDULE.md`：计划 33 次、21 gap（含 4 条 2019–2020 补录）、11 no-gap、1 pending |
 | F05 | 最终证据整理 | **PASS** | 本报告/矩阵/摘要/验证日志更新；PASS 均有代码+测试定位 |
+
+**复审后 A/B 修复（同日）**：
+- A 换月覆盖：恢复"下一季度应有记录"推导（expiry±窗口），检测应有未登记季度（含 2027Q1）、历史记录被删、孤立 gap；Python/Go 同步；新增测试全 PASS。
+- B Parity 强化：状态/close/SMA 任一不一致即失败；评价日集合完整性校验；回测与 parity 输入统一为全精度；新增评价日 bar 存在/缺失不影响门禁、重复输入幂等/冲突失败测试。
+- F03 入场侧：fake App 注入真实 ORB 触发，UNKNOWN/DOWN/旧 UP → 零开仓，当前 session UP → 正常模拟下单；退出侧 4 场景亦 PASS。
 
 复算数字未变：**600 笔、+842.2%、DD −22.1%、Sharpe 1.77（PROVISIONAL）**；原有 +948.48% 仅作历史。
 未合入 main；未启动服务；未接触真实账户。

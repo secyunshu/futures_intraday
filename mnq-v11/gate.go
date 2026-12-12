@@ -264,11 +264,36 @@ func checkRollCoverage(gaps []rollGap, schedule []rollSwitch, windowStart, sessi
 	if len(gaps) == 0 {
 		return errors.New("roll gap table empty")
 	}
+	// A. every quarterly switch whose switch window could fall inside the 200-day
+	// window must have exactly one reviewed schedule record (catches a future
+	// quarter that was never registered and a deleted historical record).
+	byQuarter := map[string]int{}
+	for _, sw := range schedule {
+		byQuarter[quarterKey(sw.Date)]++
+	}
+	for _, expiry := range quarterlyExpiries(windowStart, session) {
+		key := quarterKey(expiry)
+		if byQuarter[key] == 0 {
+			return fmt.Errorf("roll schedule lacks a reviewed record for the %s quarterly switch (expiry %s)",
+				key, expiry.Format(dateLayout))
+		}
+		if byQuarter[key] > 1 {
+			return fmt.Errorf("roll schedule has duplicate records for the %s quarterly switch", key)
+		}
+	}
+	// B. every gap row must belong to a reviewed_gap schedule record (orphan gap).
+	schedStatus := make(map[string]string, len(schedule))
+	for _, sw := range schedule {
+		schedStatus[sw.Date.Format(dateLayout)] = sw.Status
+	}
 	byDay := make(map[string]float64, len(gaps))
 	for _, g := range gaps {
 		key := g.Cutoff.Format(dateLayout)
 		if _, dup := byDay[key]; dup {
 			return fmt.Errorf("duplicate roll gap for %s", key)
+		}
+		if schedStatus[key] != "reviewed_gap" {
+			return fmt.Errorf("orphan roll gap for %s (no reviewed_gap schedule record)", key)
 		}
 		byDay[key] = g.Gap
 	}
@@ -298,6 +323,31 @@ func checkRollCoverage(gaps []rollGap, schedule []rollSwitch, windowStart, sessi
 			firstSwitch.Format(dateLayout), windowStart.Format(dateLayout))
 	}
 	return nil
+}
+
+// quarterKey identifies the quarterly expiry a switch belongs to (year+quarter).
+func quarterKey(t time.Time) string {
+	return fmt.Sprintf("%dQ%d", t.Year(), (int(t.Month())-1)/3+1)
+}
+
+// quarterlyExpiries returns the third-Friday expiries whose switch (expiry-9d ..
+// expiry) could intersect (windowStart, session].
+func quarterlyExpiries(windowStart, session time.Time) []time.Time {
+	var out []time.Time
+	start := time.Date(windowStart.Year(), windowStart.Month(), 1, 0, 0, 0, 0, eastern).AddDate(0, -1, 0)
+	for m := start; !m.After(session); m = m.AddDate(0, 1, 0) {
+		if m.Month()%3 != 0 {
+			continue
+		}
+		expiry := rollDate(m).AddDate(0, 0, 4) // third Friday
+		switchEnd := expiry
+		switchStart := expiry.AddDate(0, 0, -9)
+		if switchStart.After(session) || switchEnd.Before(windowStart) {
+			continue
+		}
+		out = append(out, expiry)
+	}
+	return out
 }
 
 func finite(v float64) bool { return !math.IsNaN(v) && !math.IsInf(v, 0) }
