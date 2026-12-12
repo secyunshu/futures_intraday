@@ -175,3 +175,22 @@ func TestWorkingRepairOrderBlocksStrategyEntryEvenWhenFlat(t *testing.T) {
 		t.Fatal(err, b.changes)
 	}
 }
+
+func TestStopAndScheduledExitSubmitSingleOrder(t *testing.T) {
+	now := et("2026-12-07 11:30:05")
+	b := &testBroker{pos: BrokerPosition{Qty: 3, Sellable: 3}}
+	e := newTestEngine(t, b)
+	e.State.Position = &PositionState{Stop: 95, Opened: now.Add(-time.Hour), Qty: 3}
+	if err := e.Exit("stop_loss", now, false); err != nil {
+		t.Fatal(err)
+	}
+	// The second request must be refused by the pending-exit guard; what matters
+	// is that it never places a second order.
+	_ = e.Exit("next_open", now, false)
+	if len(b.changes) != 1 || b.changes[0].Side != sideSell || b.changes[0].Qty != 3 {
+		t.Fatalf("stop + scheduled exit must submit exactly one sell, got %+v", b.changes)
+	}
+	if e.State.Pending == nil || e.State.Pending.Side != sideSell {
+		t.Fatalf("exit intent must stay durable, got %+v", e.State.Pending)
+	}
+}

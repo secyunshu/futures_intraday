@@ -43,6 +43,10 @@ type Event struct {
 type Health struct {
 	At              time.Time    `json:"at"`
 	PID             int          `json:"pid"`
+	Strategy        string       `json:"strategy,omitempty"`
+	Version         string       `json:"version,omitempty"`
+	GitSHA          string       `json:"git_sha,omitempty"`
+	RunID           string       `json:"run_id,omitempty"`
 	Status          string       `json:"status"`
 	Mode            string       `json:"mode"`
 	Contract        string       `json:"contract"`
@@ -54,6 +58,7 @@ type Health struct {
 	Tape            string       `json:"ticker_feed"`
 	LocalProtection bool         `json:"local_protection_active"`
 	TrendGate       *gateState   `json:"trend_gate,omitempty"`
+	Safety          *safetyState `json:"safety,omitempty"`
 	Watch           *WatchStatus `json:"watch,omitempty"`
 	Error           string       `json:"error,omitempty"`
 }
@@ -457,6 +462,8 @@ func loop(ctx context.Context, o Options, e *Engine, a App, b *OpenD) error {
 		"entry_margin_budget": entryMarginBudget, "entry_until": o.EntryUntil,
 		"take_profit_r": o.ProfitR, "native_stop": false, "roll": o.Roll,
 	})
+	runID := fmt.Sprintf("%s-%d", time.Now().In(eastern).Format("20060102T150405"), os.Getpid())
+	lastSafetyBlocked := false
 	var lastStatus, lastError string
 	var lastPulse time.Time
 	var rollChecked time.Time
@@ -537,9 +544,24 @@ func loop(ctx context.Context, o Options, e *Engine, a App, b *OpenD) error {
 		if status == "entry_cutoff" && rollErr != nil {
 			status, err = "rollover_blocked", rollErr
 		}
-		h := Health{At: time.Now().In(eastern), PID: os.Getpid(), Mode: o.Mode, Status: status,
+		gateSnap := gateState{Valid: false, Reason: "trend gate disabled"}
+		if gate != nil {
+			gateSnap = gate.Snapshot()
+		}
+		safety := buildSafety(now, e, runID, o.TrendGate, gateSnap, protected)
+		if safety.Blocked != lastSafetyBlocked {
+			lastSafetyBlocked = safety.Blocked
+			level := "info"
+			if safety.Blocked {
+				level = "warn"
+			}
+			emit(level, "safety_state", o.Contract, safety)
+		}
+		h := Health{At: time.Now().In(eastern), PID: os.Getpid(), Strategy: strategyID, Version: softwareVersion,
+			GitSHA: gitRevision(), RunID: runID, Mode: o.Mode, Status: status,
 			Contract: o.Contract, Paper: o.Paper, Pending: e.State.Pending != nil, LastTick: m.lastTick,
-			LastBar: e.State.LastBar, Tape: m.via, LocalProtection: protected, TrendGate: gateInfo, Watch: watchStatus}
+			LastBar: e.State.LastBar, Tape: m.via, LocalProtection: protected, TrendGate: gateInfo,
+			Safety: &safety, Watch: watchStatus}
 		if e.State.Position != nil {
 			h.Position = float64(quantity(e.State.Position.Qty))
 		}

@@ -52,7 +52,38 @@ G-T08 重试间隔 PASS；G-T09 旧 generation 不覆盖、旧 session 不授权
 - G07 2019 拼接：本地无 2017–2018/重叠数据 → **NOT_RUN**。
 - 12-14 实际 switch gap 需切换后采集复核 → **BLOCKED_OWNER/DATA**。
 
-## WP3–WP6 — NOT_RUN（后续按顺序）
+## WP3 执行与订单保护 — 离线 fake 覆盖，真实券商 BLOCKED_EXTERNAL
+
+本分支未改 real adapter、未解锁真实账户、未下真实单。现有 fake/离线测试映射：
+
+| E-T | 现有证据 |
+|---|---|
+| E-T01 入场 ACK 丢失 | `TestUnknownBuyIsReconciledByRemarkWithoutResubmit`、`TestLostAckAndRestartAcrossPartialEntryAndPartialExitPreserveOnlyOwnedLots` |
+| E-T02 部分成交后保护 | `TestRepairPartialBuyAndSellKeepOnlyRemainingQuantityProtected` |
+| E-T03 退出/止损竞态 | `TestForwardLossCountsWholePositionAcrossSplitExits` + 新增 `TestStopAndScheduledExitSubmitSingleOrder`（第二次退出被 pending 守卫拒绝，只发一单） |
+| E-T04 撤单超时 | 部分覆盖（本地保护为 paper 语义，无券商撤单）；real 语义 BLOCKED_EXTERNAL |
+| E-T05 重复/乱序回执 | `TestRepairTradeDuringSlowBrokerReadIsNotDiscarded`、`TestRepairRestoresKnownHistoricalTerminalOrderAfterLostResponse` |
+| E-T06 部分平仓剩 1 手 | `TestRepairPartialBuyAndSellKeepOnlyRemainingQuantityProtected` |
+| E-T07 crash 恢复 | `TestLostAckAndRestartAcrossPartialEntryAndPartialExitPreserveOnlyOwnedLots`、`TestRepairProvenUnsentOrderDoesNotLeavePermanentPending` |
+| E-T08 断连 | `TestRepairTradeDuringSlowBrokerReadIsNotDiscarded`；App/OpenD 断连演练 NOT_RUN |
+| E-T09 外部委托/未知仓位 | `TestStrategyOversellRepairsOnlyObservedShortQuantity`、`TestBrokerQuantityMismatchCannotClearDurableIntent` |
+| E-T10 换月持旧仓 | `TestRepairRolloverWaitsForBothPositionsAndOrdersThenKeepsDailyLimit` |
+| E-T11 环境不匹配 | 账户/合约 identity 校验已有；fake 场景 NOT_RUN |
+| E-T12 迟到入场 | `TestEntryDoesNotSendAfterSlowReconciliationConsumesWindow` |
+
+真实能力（STOP/GTC 跨夜、客户端离线、原子只减仓）仍 **BLOCKED_EXTERNAL**：无券商书面确认或真实账户脱敏证据，保持 PAPER_ONLY。
+
+## WP4 风控边界/执行联锁/可观测性 — PARTIAL
+
+- 新增 `safety.go`：`safetyState` 快照（gate 状态、position/protection qty、pending 方向与年龄、version/git_sha/run_id、broker_protection=paper local-only）。
+- `health.json` 新增 `strategy/version/git_sha/run_id/safety`；事件 `strategy` 标识改为 `mnq-v1.2`。
+- 联锁语义：gate UNKNOWN/DOWN/STALE、pending、position、protection_missing 任一存在 → `blocked=true`（防御性记录；cycle 中原有检查仍然先执行），**不阻断**已有仓位的止损/退出。
+- 测试：`TestSafetyInterlockGateReasons`、`TestSafetyInterlockPendingAndPosition`、`TestStrategyIdentity`。
+- 未完成：外部告警/主机心跳（L6）、购买力/保证金字段经济含义核对（R01，需真实账户只读证据）、盘中/日末双口径回撤与 Sharpe 口径修正、Runbook 演练。
+
+## WP6 前瞻/放行 — NOT_RUN
+
+见 [LIVE_READINESS_MATRIX.md](LIVE_READINESS_MATRIX.md) 与 [OPERATIONS_RUNBOOK.md](OPERATIONS_RUNBOOK.md)；L0–L8 未满足，PAPER_ONLY；12-14 后开始观察计时，门禁在 roll gap 复核前保持 UNKNOWN。
 
 | WP | 状态 | 备注 |
 |---|---|---|
