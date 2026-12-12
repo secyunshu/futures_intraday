@@ -1,0 +1,25 @@
+{
+  "head": "183e640e7eb6a295df1bbb1ae22f9b7c53001281",
+  "data": {
+    "roll_gaps_sha256": "47a9a0d2a04fef6b8c0050023ab218867de8a1eacbb0ae25db08d7cc3117ed2b",
+    "roll_schedule_sha256": "47d77e1734b38470497d4afb276c7b68b921207ba1f19862994549e3a85d48f0",
+    "nq_2019_sha256": "59ec19e36f1b3d440ce86d36dfa03c1dfbc101c0191a376efa7298876a6e5992",
+    "mnq_ext_sha256": "5ef34e0e06964f04c3a7c4ec16b19fc864179874b371ffd7ad3db678e50e8a68",
+    "canonical_sessions_sha256": "2ed8495f7f866b63fd9866d039d50bd8865435318d2895c7b9e7cfd3dba7dc8c",
+    "roll_dates_rth_sha256": "b72c46be6a4c96249fb5b375bac175f440fbc0df713ff35ddfe8c4f3d86a4067"
+  },
+  "window": [
+    "2020-04-27",
+    "2026-12-10 16:00:00"
+  ],
+  "cash": 50000,
+  "commission": 1.25,
+  "mult": 2,
+  "base_margin": 5540.0,
+  "slippage": 0.25,
+  "frozen": "v1.1 long rules + d200 long/flat; no parameter changes",
+  "not_run": [
+    "latency/intraday tick replay (no tick data)",
+    "real broker fees/margin history"
+  ]
+}

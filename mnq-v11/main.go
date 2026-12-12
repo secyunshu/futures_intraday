@@ -43,6 +43,10 @@ type Event struct {
 type Health struct {
 	At              time.Time    `json:"at"`
 	PID             int          `json:"pid"`
+	Strategy        string       `json:"strategy,omitempty"`
+	Version         string       `json:"version,omitempty"`
+	GitSHA          string       `json:"git_sha,omitempty"`
+	RunID           string       `json:"run_id,omitempty"`
 	Status          string       `json:"status"`
 	Mode            string       `json:"mode"`
 	Contract        string       `json:"contract"`
@@ -54,12 +58,13 @@ type Health struct {
 	Tape            string       `json:"ticker_feed"`
 	LocalProtection bool         `json:"local_protection_active"`
 	TrendGate       *gateState   `json:"trend_gate,omitempty"`
+	Safety          *safetyState `json:"safety,omitempty"`
 	Watch           *WatchStatus `json:"watch,omitempty"`
 	Error           string       `json:"error,omitempty"`
 }
 
 func emit(level, name, contract string, data any) {
-	_ = json.NewEncoder(os.Stdout).Encode(Event{time.Now().In(eastern), level, name, "mnq_v1.1", contract, data})
+	_ = json.NewEncoder(os.Stdout).Encode(Event{time.Now().In(eastern), level, name, strategyID, contract, data})
 }
 
 func parse() (Options, error) {
@@ -319,10 +324,10 @@ func doctor(a App, b *OpenD, trendGate bool) error {
 	}
 	gateInfo := any(nil)
 	if trendGate {
-		g := newTrendGate("", a)
-		st := g.Refresh(time.Now())
-		if st.Error != "" {
-			return fmt.Errorf("trend gate preflight failed: %s", st.Error)
+		g := newGateWorker("", a.RTHDailyCloses)
+		st, ok := g.RefreshOnce(context.Background())
+		if !ok {
+			return fmt.Errorf("trend gate preflight failed: %s", st.Reason)
 		}
 		gateInfo = st
 	}
@@ -411,6 +416,15 @@ type Monitor struct {
 	tape           Tape
 	via            string
 	recoveredEntry bool
+	// clock is injectable for integration tests; nil means the wall clock.
+	clock func() time.Time
+}
+
+func (m *Monitor) clockNow() time.Time {
+	if m.clock != nil {
+		return m.clock()
+	}
+	return time.Now().In(eastern)
 }
 
 func (m *Monitor) tick(a App) ([]Tick, error) {
@@ -457,6 +471,8 @@ func loop(ctx context.Context, o Options, e *Engine, a App, b *OpenD) error {
 		"entry_margin_budget": entryMarginBudget, "entry_until": o.EntryUntil,
 		"take_profit_r": o.ProfitR, "native_stop": false, "roll": o.Roll,
 	})
+	runID := fmt.Sprintf("%s-%d", time.Now().In(eastern).Format("20060102T150405"), os.Getpid())
+	lastSafetyBlocked := false
 	var lastStatus, lastError string
 	var lastPulse time.Time
 	var rollChecked time.Time
@@ -464,9 +480,12 @@ func loop(ctx context.Context, o Options, e *Engine, a App, b *OpenD) error {
 	var watchStatus *WatchStatus
 	var watchAt time.Time
 	var equityCh <-chan equityPoint
-	var gate *trendGate
+	spyCh := make(chan []dayClose, 1)
+	spyBusy := false
+	var gate *gateWorker
 	if o.TrendGate {
-		gate = newTrendGate(o.Dir, a)
+		gate = newGateWorker(o.Dir, a.RTHDailyCloses)
+		gate.Start(ctx)
 	}
 	if watch := e.Watch; watch != nil {
 		ch := make(chan equityPoint, 8)
@@ -486,10 +505,24 @@ func loop(ctx context.Context, o Options, e *Engine, a App, b *OpenD) error {
 					break drain
 				}
 			}
-			if watch.spyDue(now) {
-				if days, spyErr := fetchSPY(a.Path); spyErr == nil {
+			select {
+			case days := <-spyCh:
+				spyBusy = false
+				if days != nil {
 					watch.setSPY(days)
 				}
+			default:
+			}
+			if watch.spyDue(now) && !spyBusy {
+				spyBusy = true
+				path := a.Path
+				go func() {
+					days, err := fetchSPY(path)
+					if err != nil {
+						days = nil
+					}
+					spyCh <- days
+				}()
 			}
 			if now.Sub(watchAt) >= time.Minute {
 				st := watch.Snapshot(now)
@@ -513,16 +546,31 @@ func loop(ctx context.Context, o Options, e *Engine, a App, b *OpenD) error {
 		}
 		var gateInfo *gateState
 		if gate != nil {
-			st := gate.Refresh(now)
+			st := gate.Snapshot()
 			gateInfo = &st
 		}
 		status, protected, err := m.cycle(o, e, a, now, gate)
 		if status == "entry_cutoff" && rollErr != nil {
 			status, err = "rollover_blocked", rollErr
 		}
-		h := Health{At: time.Now().In(eastern), PID: os.Getpid(), Mode: o.Mode, Status: status,
+		gateSnap := gateState{Valid: false, Reason: "trend gate disabled"}
+		if gate != nil {
+			gateSnap = gate.Snapshot()
+		}
+		safety := buildSafety(now, e, runID, o.TrendGate, gateSnap, protected)
+		if safety.Blocked != lastSafetyBlocked {
+			lastSafetyBlocked = safety.Blocked
+			level := "info"
+			if safety.Blocked {
+				level = "warn"
+			}
+			emit(level, "safety_state", o.Contract, safety)
+		}
+		h := Health{At: time.Now().In(eastern), PID: os.Getpid(), Strategy: strategyID, Version: softwareVersion,
+			GitSHA: gitRevision(), RunID: runID, Mode: o.Mode, Status: status,
 			Contract: o.Contract, Paper: o.Paper, Pending: e.State.Pending != nil, LastTick: m.lastTick,
-			LastBar: e.State.LastBar, Tape: m.via, LocalProtection: protected, TrendGate: gateInfo, Watch: watchStatus}
+			LastBar: e.State.LastBar, Tape: m.via, LocalProtection: protected, TrendGate: gateInfo,
+			Safety: &safety, Watch: watchStatus}
 		if e.State.Position != nil {
 			h.Position = float64(quantity(e.State.Position.Qty))
 		}
@@ -547,8 +595,8 @@ func loop(ctx context.Context, o Options, e *Engine, a App, b *OpenD) error {
 	}
 }
 
-func (m *Monitor) cycle(o Options, e *Engine, a App, now time.Time, gates ...*trendGate) (string, bool, error) {
-	var gate *trendGate
+func (m *Monitor) cycle(o Options, e *Engine, a App, now time.Time, gates ...*gateWorker) (string, bool, error) {
+	var gate *gateWorker
 	if len(gates) > 0 {
 		gate = gates[0]
 	}
@@ -667,12 +715,23 @@ func (m *Monitor) cycle(o Options, e *Engine, a App, now time.Time, gates ...*tr
 		return "bar_evaluated", false, nil
 	}
 	if gate != nil {
-		st := gate.State()
+		st := gate.Snapshot()
+		if !st.Valid {
+			return "trend_gate_unknown", false, nil
+		}
 		if !st.Up {
 			return "trend_gate_blocked", false, nil
 		}
+		if !gateAllows(st, now) {
+			return "trend_gate_stale", false, nil
+		}
+		if sn := buildSafety(now, e, "", true, st, e.State.Position != nil); sn.Blocked {
+			// Defence in depth: the same snapshot that health.json exposes must
+			// refuse new entries. Position/exit handling already ran above.
+			return "entry_interlocked", false, nil
+		}
 	}
-	now = time.Now().In(eastern)
+	now = m.clockNow()
 	if !entryBar(now).Equal(end) {
 		return "entry_window_expired", false, errEntryWindowExpired
 	}

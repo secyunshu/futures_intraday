@@ -101,6 +101,8 @@ type Engine struct {
 	EntryQuote  func() (Tick, error)
 	// Quote is the latest tick price, recorded for slippage monitoring only.
 	Quote float64
+	// clock is injectable for integration tests; nil means the wall clock.
+	clock func() time.Time
 	// Watch records section-9 metrics; nil in tests and non-trading modes.
 	Watch *Watcher
 	// lastShortFix throttles automatic flattening of an unexpected short.
@@ -148,6 +150,13 @@ func writeJSON(path string, value any) error {
 		err = errors.Join(dir.Sync(), dir.Close())
 	}
 	return err
+}
+
+func (e *Engine) clockNow() time.Time {
+	if e.clock != nil {
+		return e.clock()
+	}
+	return time.Now().In(eastern)
 }
 
 func (e *Engine) commit(next State) error {
@@ -421,7 +430,7 @@ func (e *Engine) enterBefore(rule string, stop, profitR float64, now, deadline t
 	if _, err := e.reconcile(now, true); err != nil {
 		return err
 	}
-	if !deadline.IsZero() && time.Now().After(deadline) {
+	if !deadline.IsZero() && e.clockNow().After(deadline) {
 		return errEntryWindowExpired
 	}
 	exitAt, err := nextOpen(now)
@@ -435,7 +444,7 @@ func (e *Engine) enterBefore(rule string, stop, profitR float64, now, deadline t
 		lot = 1
 	} else if e.EntryBudget != nil {
 		plan, planErr := e.dynamicEntryPlan(now.Add(time.Since(started)))
-		if !deadline.IsZero() && time.Now().After(deadline) {
+		if !deadline.IsZero() && e.clockNow().After(deadline) {
 			return errEntryWindowExpired
 		}
 		if planErr != nil {
@@ -499,7 +508,7 @@ func (e *Engine) submit(next State, i Intent, deadline time.Time) error {
 	if err := e.commit(next); err != nil {
 		return err
 	}
-	if i.Side == sideBuy && !deadline.IsZero() && time.Now().After(deadline) {
+	if i.Side == sideBuy && !deadline.IsZero() && e.clockNow().After(deadline) {
 		return errors.Join(errEntryWindowExpired, e.commit(prior))
 	}
 	e.Emit("order_intent", i)

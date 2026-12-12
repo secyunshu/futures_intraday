@@ -1,0 +1,17 @@
+{
+  "old_trades": 598,
+  "new_trades": 600,
+  "added": 3,
+  "removed": 1,
+  "matched": 597,
+  "changed": 384,
+  "count_bridge": 600,
+  "count_bridge_ok": true,
+  "net_old": 474241.24,
+  "net_new": 421099.42,
+  "pnl_bridge": -53141.82,
+  "pnl_bridge_ok": true,
+  "matching_floor": {
+    "net_old": 464728.24
+  }
+}

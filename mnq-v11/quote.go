@@ -67,12 +67,12 @@ func (a App) request(out any, args ...string) error {
 
 // requestHistory runs a history call. Unlike request(), the contract is passed
 // explicitly inside the arguments (--symbol) instead of being appended.
-func (a App) requestHistory(out any, args ...string) error {
+func (a App) requestHistory(ctx context.Context, out any, args ...string) error {
 	timeout := a.Timeout
 	if timeout <= 0 {
 		timeout = 8 * time.Second
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	c := exec.CommandContext(ctx, a.Path, args...)
 	buf, err := c.CombinedOutput()

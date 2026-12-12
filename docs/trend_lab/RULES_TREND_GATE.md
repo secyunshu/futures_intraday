@@ -48,9 +48,10 @@
 
 | 期间/口径 | 不过滤 v1.1 | d200 闸门 | 说明 |
 |---|---:|---:|---|
-| 2020-04-27~2026-12-10 总收益 | +923.0% | **+948.5%** | in-sample |
-| 最大回撤 | −29.9% | **−17.3%** | in-sample |
-| Sharpe | 1.40 | **1.84** | in-sample |
+| 2020-04-27~2026-12-10 总收益（旧日线口径，历史报告） | +923.0% | +948.5% | in-sample，保留原报告 |
+| 最大回撤（旧日线口径） | −29.9% | −17.3% | 同上 |
+| Sharpe（旧日线口径） | 1.40 | 1.84 | 同上 |
+| **统一门禁复算（2026-12-12，canonical daily）** | — | **+842.2% / DD −22.1% / Sharpe 1.77（600 笔）** | Backtrader 原生；9/1653 天门禁翻转，见 [WP5](../research/live_readiness_20261212/RESULTS.md) |
 | 2020 前 OOS（部署杠杆 ~3.4×） | −0.8% / DD −46.1% | **+26.0% / DD −9.1%** | d200 仅 2019-10 起；q200 全程 +18.6%/−16.9% |
 | 2019 年（强趋势） | +9.1% | −8.9%（q200）/ +7.1%（d200 仅 Q4） | 闸门的固有代价 |
 
@@ -75,7 +76,18 @@
   4. 预登记的前瞻观察开始并记录起点（见 [FORWARD_PROTOCOL.md](../research/trend_direction_20261211/FORWARD_PROTOCOL.md)）。
 - 任何参数或口径修改 = 新的候选版本，需重新预登记，不能在观察期内调整。
 
-## 6. 实现与发布状态（2026-12-11，Go 模拟盘）
+## 6. 实现与发布状态
+
+### 6.1 2026-12-12 整改（WP1，PAPER 仍未放行）
+
+- 门禁改为**后台 worker**：历史拉取/分页/校验/计算不在交易主循环；主循环只读 `atomic.Pointer` 快照。
+- 数据完整性：使用 canonical 日历 `mnq-v11/sessions_full.csv`（XNYS 完整 16:00 session，半日市排除，版本 `xnsy-2018-2027-2ed8495f`）；倒推 200 个 `<D` session，每个必须有一条合法 16:00 bar；缺失/冲突/非法 → **UNKNOWN**（阻断新仓，不回退旧 UP）。
+- 仅当 `valid && session==当前评价 session && UP` 才允许开多；新 session 未刷新返回 `trend_gate_stale`。
+- 换月复权改按真实 close_timestamp 与 09:45 切点比较（WP2 将做独立 Oracle 复核）。
+- 隔夜漂移监控已于 2026-12-12 移除。
+- 真实行情路径本轮因 OpenD/App 未运行 **BLOCKED_EXTERNAL**，见 `docs/live_readiness/PRELIVE_REMEDIATION_REPORT.md`。
+
+### 6.2 2026-12-11 实现（Go 模拟盘，历史记录）
 
 - **代码**（`mnq-v11/`）：
   - `gate.go`：`roll_gaps.csv`（内嵌，17 次换月超额缺口）、`RTHDailyCloses()`（15m 主连历史分页 → 每 session 16:00 收盘）、`computeGate()`（PIT、SMA200、相等/缺失→DOWN）、`trendGate`（每个 session 缓存一次，失败 10 分钟重试）。
