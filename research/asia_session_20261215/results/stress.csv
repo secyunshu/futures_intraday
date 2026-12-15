@@ -1,0 +1,12 @@
+arm,ending_equity,asia_net,P_minus_M_ending,asia_trades,protection
+P,118437.67076081906,-12700.6091814557,-20716.910156465936,425,"{'signals_100pct': True, 'entries_100pct': True, 'mnq_asia_overlap_pairs': 0, 'asia_cross_day_residual': 0, 'squeezed_mnq_entries': 0, 'pass': True}"
+P_COST2,96664.76977436716,-20988.855751152165,-42489.81114291784,425,"{'signals_100pct': True, 'entries_100pct': True, 'mnq_asia_overlap_pairs': 0, 'asia_cross_day_residual': 0, 'squeezed_mnq_entries': 0, 'pass': True}"
+P_DELAY15,120053.81764428332,-9773.962297991604,-19100.763273001678,425,"{'signals_100pct': True, 'entries_100pct': True, 'mnq_asia_overlap_pairs': 0, 'asia_cross_day_residual': 0, 'squeezed_mnq_entries': 0, 'pass': True}"
+P_MARGIN15,118565.64104210229,-12528.638900172597,-20588.93987518271,425,"{'signals_100pct': True, 'entries_100pct': True, 'mnq_asia_overlap_pairs': 0, 'asia_cross_day_residual': 0, 'squeezed_mnq_entries': 0, 'pass': True}"
+P_NO_OSE,133337.46553266922,-5427.615384615386,-5817.115384615783,293,"{'signals_100pct': True, 'entries_100pct': True, 'mnq_asia_overlap_pairs': 0, 'asia_cross_day_residual': 0, 'squeezed_mnq_entries': 0, 'pass': True}"
+P_NO_MHI,119860.56765992093,-11546.712282354074,-19294.013257364073,344,"{'signals_100pct': True, 'entries_100pct': True, 'mnq_asia_overlap_pairs': 0, 'asia_cross_day_residual': 0, 'squeezed_mnq_entries': 0, 'pass': True}"
+P_NO_CN,117208.94785601737,-13355.978644512428,-21945.633061267625,340,"{'signals_100pct': True, 'entries_100pct': True, 'mnq_asia_overlap_pairs': 0, 'asia_cross_day_residual': 0, 'squeezed_mnq_entries': 0, 'pass': True}"
+P_JOINT,96335.08136313815,-19330.04416238125,-42819.49955414685,425,"{'signals_100pct': True, 'entries_100pct': True, 'mnq_asia_overlap_pairs': 0, 'asia_cross_day_residual': 0, 'squeezed_mnq_entries': 0, 'pass': True}"
+P_OSE,122735.16890359457,-8299.111038680432,-16419.412013690424,189,"{'signals_100pct': True, 'entries_100pct': True, 'mnq_asia_overlap_pairs': 0, 'asia_cross_day_residual': 0, 'squeezed_mnq_entries': 0, 'pass': True}"
+P_MHI,133487.5112821064,-5896.923076923079,-5667.069635178603,185,"{'signals_100pct': True, 'entries_100pct': True, 'mnq_asia_overlap_pairs': 0, 'asia_cross_day_residual': 0, 'squeezed_mnq_entries': 0, 'pass': True}"
+P_CN,134240.080917285,-4248.0,-4914.5,190,"{'signals_100pct': True, 'entries_100pct': True, 'mnq_asia_overlap_pairs': 0, 'asia_cross_day_residual': 0, 'squeezed_mnq_entries': 0, 'pass': True}"

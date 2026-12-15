@@ -1,0 +1,5 @@
+valid_signals,signals_prestart,account_window_events,account_window_logged,armed,entries,skip_busy,skip_simultaneous,skip_date_used,skip_no_entry,skip_zero_vol_entry,by_market,market,prestart
+771,32.0,739,739,425,425,175,70,69,0,0,"[{'market': 'OSE', 'valid_signals': 263, 'prestart': 12, 'account_window_events': 251, 'account_window_logged': 251, 'armed': 189, 'entries': 189, 'skip_busy': 62, 'skip_simultaneous': 0, 'skip_date_used': 0, 'skip_no_entry': 0, 'skip_zero_vol_entry': 0}, {'market': 'MHI', 'valid_signals': 253, 'prestart': 11, 'account_window_events': 242, 'account_window_logged': 242, 'armed': 119, 'entries': 119, 'skip_busy': 57, 'skip_simultaneous': 32, 'skip_date_used': 34, 'skip_no_entry': 0, 'skip_zero_vol_entry': 0}, {'market': 'CN', 'valid_signals': 255, 'prestart': 9, 'account_window_events': 246, 'account_window_logged': 246, 'armed': 117, 'entries': 117, 'skip_busy': 56, 'skip_simultaneous': 38, 'skip_date_used': 35, 'skip_no_entry': 0, 'skip_zero_vol_entry': 0}]",,
+263,,251,251,189,189,62,0,0,0,0,,OSE,12.0
+253,,242,242,119,119,57,32,34,0,0,,MHI,11.0
+255,,246,246,117,117,56,38,35,0,0,,CN,9.0

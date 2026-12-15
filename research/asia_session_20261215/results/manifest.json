@@ -1,0 +1,132 @@
+{
+  "plan_sha256": "e982675cce0a5ae3b87c7da7cfb106ee761aa78f4140ead293914f6915c6ab73",
+  "plan_expected": "e982675cce0a5ae3b87c7da7cfb106ee761aa78f4140ead293914f6915c6ab73",
+  "files": {
+    "PLAN_FINAL.md": {
+      "path": "/Users/yunshu/project/trades/futures_intraday/research/asia_session_20261215/PLAN_FINAL.md",
+      "sha256": "e982675cce0a5ae3b87c7da7cfb106ee761aa78f4140ead293914f6915c6ab73",
+      "bytes": 18801
+    },
+    "R8_HALF_FAIL_trades.csv": {
+      "path": "/Users/yunshu/project/trades/.research_cache/mnq_r8_20261214/round1_20261214_r4/HALF_FAIL_trades.csv",
+      "sha256": "e14e381f13f3ed35bd68bc54048ea9419cecf5075a50e22d765514822de57e91",
+      "bytes": 469669
+    },
+    "R8_HALF_FAIL_daily.csv": {
+      "path": "/Users/yunshu/project/trades/.research_cache/mnq_r8_20261214/round1_20261214_r4/HALF_FAIL_daily.csv",
+      "sha256": "75c3313dae8925b0cf2f7ac8ff164658eef22fa721df1070b76d9e638f4a6bf7",
+      "bytes": 43323
+    },
+    "feed_MNQ_MHI_CN_OSE_sources": {
+      "path": "/Users/yunshu/project/trades/.research_cache/crossmarket_20261215/prepared/feed_MNQ.csv",
+      "sha256": "c8f2345ec4761a866465107b14790c8fc3c0921aa35d2f55ccf0d7d1358ed23b",
+      "bytes": 24003065
+    },
+    "raw_OSE": {
+      "path": "/Users/yunshu/project/trades/.research_cache/nikkei_20261215/normalized/JP_NK225Mmain_15m.csv",
+      "sha256": "7c0309ff2f99e52b68733dc126dc3e9b3bd9244011fda4d7f352807628b90efe",
+      "bytes": 8901464
+    },
+    "raw_MHI": {
+      "path": "/Users/yunshu/project/trades/.research_cache/crossmarket_20261215/normalized/HK_MHImain_15m.csv",
+      "sha256": "73a6143b8d30e012807cf9a15b23fb01fc2b64aa041e8d066692a8cab3535016",
+      "bytes": 8548873
+    },
+    "raw_CN": {
+      "path": "/Users/yunshu/project/trades/.research_cache/crossmarket_20261215/normalized/SG_CNmain_15m.csv",
+      "sha256": "5b5f59b1451c71b251acdc0faf2d06e7db5d58adedbc889cc5f35e2f437139a5",
+      "bytes": 9962946
+    },
+    "USDJPY_day": {
+      "path": "/Users/yunshu/project/trades/.research_cache/crossmarket_20261215/data/yahoo/USDJPY_day.csv",
+      "sha256": "51ddc53ea96ed4c5c7372955d2ebea2f9c004941c143cddb345e81612e88f862",
+      "bytes": 231551
+    },
+    "shock_schedule": {
+      "path": "/Users/yunshu/project/trades/.research_cache/asia_session_20261215/data/shock_schedule.csv",
+      "sha256": "aa4ead645d48e4d60b2d21f0b5f85411a208c97c6c72e340f7ef114cfc4bf1a5",
+      "bytes": 759291
+    },
+    "engine.py": {
+      "path": "/Users/yunshu/project/trades/futures_intraday/research/asia_session_20261215/src/engine.py",
+      "sha256": "9901f234ddaf5cd7283526e9f0911309fd4551764e7c98f4b64d4a838fba97ff",
+      "bytes": 46325
+    },
+    "shock_schedule.py": {
+      "path": "/Users/yunshu/project/trades/futures_intraday/research/asia_session_20261215/src/shock_schedule.py",
+      "sha256": "b51a82ea9cfd38bbb66b0feb105da7a44c08af7d17e173a20dea7fe0b988f2a1",
+      "bytes": 8447
+    },
+    "analyze.py": {
+      "path": "/Users/yunshu/project/trades/futures_intraday/research/asia_session_20261215/src/analyze.py",
+      "sha256": "403bab6afa5e13e5c36732ad5fb1fdd7ebc3778d2f15b31840f2e081008672d5",
+      "bytes": 24543
+    },
+    "diagnostics.py": {
+      "path": "/Users/yunshu/project/trades/futures_intraday/research/asia_session_20261215/src/diagnostics.py",
+      "sha256": "c386f01deb511c581268934b996cb458d779dabf054cec7e05dc4c77fdb3549d",
+      "bytes": 18115
+    },
+    "verify.py": {
+      "path": "/Users/yunshu/project/trades/futures_intraday/research/asia_session_20261215/src/verify.py",
+      "sha256": "05e38ac5a65b27211336239788de212ea3c801ee31665ea40088471e8c0c22a5",
+      "bytes": 29316
+    },
+    "a_baseline_audit": {
+      "path": "/Users/yunshu/project/trades/.research_cache/asia_session_20261215/baseline/audit.json",
+      "sha256": "3a51852ddc0e758cee59a90a4061b06744270d264b94af750b43cb0aae5df91f",
+      "bytes": 398
+    },
+    "analysis.json": {
+      "path": "/Users/yunshu/project/trades/.research_cache/asia_session_20261215/results/analysis.json",
+      "sha256": "4246db8fdbb1f862084b9ec22276f74644cc879b3f88c8f0c429b2a71acee21a",
+      "bytes": 23980
+    },
+    "diagnostics.json": {
+      "path": "/Users/yunshu/project/trades/.research_cache/asia_session_20261215/results/diagnostics.json",
+      "sha256": "e32c9384f7bfc266d24929dadc50c32a6be5b5d8b3351e4a54a782d570ca9b7f",
+      "bytes": 34890
+    },
+    "verification.json": {
+      "path": "/Users/yunshu/project/trades/.research_cache/asia_session_20261215/results/verification.json",
+      "sha256": "a0ee9df23be46411f83dc20e14a3d98897c73c75555ad550c0e6be323932d738",
+      "bytes": 202364
+    }
+  },
+  "outputs": [
+    "VERIFICATION.md",
+    "analysis.json",
+    "diagnostics.json",
+    "diagnostics_all_events.csv",
+    "diagnostics_exposure.csv",
+    "diagnostics_fixed_side.csv",
+    "diagnostics_funnel.csv",
+    "diagnostics_monthly.csv",
+    "diagnostics_occupancy.csv",
+    "diagnostics_trades.csv",
+    "diagnostics_wait_hold.csv",
+    "ledger_A_CN.csv",
+    "ledger_A_MHI.csv",
+    "ledger_A_OSE.csv",
+    "ledger_M.csv",
+    "ledger_M_NOHALF.csv",
+    "ledger_P.csv",
+    "ledger_P_CN.csv",
+    "ledger_P_COST2.csv",
+    "ledger_P_DELAY15.csv",
+    "ledger_P_JOINT.csv",
+    "ledger_P_MARGIN15.csv",
+    "ledger_P_MHI.csv",
+    "ledger_P_NOASIA.csv",
+    "ledger_P_NO_CN.csv",
+    "ledger_P_NO_MHI.csv",
+    "ledger_P_NO_OSE.csv",
+    "ledger_P_OSE.csv",
+    "manifest.json",
+    "opportunities_by_market_year.csv",
+    "opportunities_summary.json",
+    "opportunities_union_dates.csv",
+    "verification.json"
+  ],
+  "plan_ok": true
+}
