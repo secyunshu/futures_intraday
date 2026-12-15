@@ -342,9 +342,25 @@ func TestRollCoverageFailsClosedAtUnreviewedSwitch(t *testing.T) {
 	if err := checkRollCoverage(gaps, schedule, okWindow[0], okSession); err != nil {
 		t.Fatalf("pre-switch session must pass: %v", err)
 	}
-	badWindow, _ := expectedSessions(cal, at("2026-12-14", "00:00"))
-	if err := checkRollCoverage(gaps, schedule, badWindow[0], at("2026-12-14", "00:00")); err == nil {
-		t.Fatal("unreviewed 2026-12-14 switch must fail closed")
+	// The reviewed 2026-12-14 gap is now live: the session must pass, and the
+	// gate must produce a valid state from the canonical window.
+	swWindow, _ := expectedSessions(cal, at("2026-12-14", "00:00"))
+	if err := checkRollCoverage(gaps, schedule, swWindow[0], at("2026-12-14", "00:00")); err != nil {
+		t.Fatalf("reviewed 2026-12-14 switch must pass: %v", err)
+	}
+	if st, err := computeGate(barsFor(t, cal, at("2026-12-14", "00:00"), rising), gaps, cal, at("2026-12-14", "08:00")); err != nil || !st.Valid {
+		t.Fatalf("gate on the reviewed switch session must be valid: %+v %v", st, err)
+	}
+	// If the same switch is still pending (owner has not reviewed), fail closed.
+	pending := make([]rollSwitch, 0, len(schedule))
+	for _, sw := range schedule {
+		if sw.Date.Format(dateLayout) == "2026-12-14" {
+			sw.Status = "pending"
+		}
+		pending = append(pending, sw)
+	}
+	if err := checkRollCoverage(gaps, pending, swWindow[0], at("2026-12-14", "00:00")); err == nil {
+		t.Fatal("pending 2026-12-14 switch must fail closed")
 	}
 	// A reviewed_gap switch inside the window must be present in the gap table.
 	sess := at("2022-09-14", "00:00")
@@ -358,13 +374,11 @@ func TestRollCoverageFailsClosedAtUnreviewedSwitch(t *testing.T) {
 	if err := checkRollCoverage(trimmed, schedule, win[0], sess); err == nil {
 		t.Fatal("missing reviewed gap inside the window must fail closed")
 	}
-	// A reviewed_no_gap switch must not carry a gap row.
-	inflated := append(append([]rollGap{}, gaps...), rollGap{Cutoff: at("2026-12-03", "09:45"), Gap: 1})
-	if err := checkRollCoverage(inflated, schedule, okWindow[0], okSession); err == nil {
+	// A reviewed_no_gap switch must not carry a gap row (2022-06-13 is a
+	// reviewed no-gap switch inside the 2022-09-14 window).
+	inflated := append(append([]rollGap{}, gaps...), rollGap{Cutoff: at("2022-06-13", "09:45"), Gap: 1})
+	if err := checkRollCoverage(inflated, schedule, win[0], sess); err == nil {
 		t.Fatal("unexpected gap for reviewed_no_gap switch must fail closed")
-	}
-	if _, err := computeGate(barsFor(t, cal, at("2026-12-14", "00:00"), rising), gaps, cal, at("2026-12-14", "08:00")); err == nil {
-		t.Fatal("computeGate must return UNKNOWN at an unreviewed switch")
 	}
 }
 

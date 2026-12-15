@@ -30,7 +30,18 @@
   取证 → owner 审核 → 同时更新 `roll_gaps.csv` 与 `roll_schedule.csv`（status=reviewed_gap）→ 门禁解锁。
 - **禁止自动接受未审核 gap**；复核前保持 UNKNOWN。
 
+## 2026-12-14 换月复核（任务 B，2026-12-14 23:20 ET）
+
+- **实际切换确认**：主连 12-11 16:00 收盘 26317.25 = MNQ2612 收盘；12-14 09:45 开盘 26641.75 = MNQ2703 开盘；
+  12-14 16:00 收盘 26238.00 = MNQ2703 收盘 → provider 于 2026-12-14 开盘切换至 2703。
+- **QQQ 基准**：12-11 收盘 640.57 → 12-14 开盘 641.58，+0.1577%。
+- **超额缺口**：`(2703_open − 2612_close) − 2612_close × QQQ_ret = 283.005046`（1.075359%）。
+  与 2026 年历次已审核超额（+211.29 / +309.37 / +283.24）同量级、符号合理。
+- **更新**：`roll_gaps.csv` 追加 `2026-12-14,283.0050462869`（22 行）；`roll_schedule.csv` 2026-12-14
+  `pending → reviewed_gap`（32 行：22 reviewed_gap / 10 reviewed_no_gap）；fixture 已按新表重建。
+
 ## 验收
 
-- Go 单测：窗口内 reviewed_gap 缺失 → UNKNOWN；reviewed_no_gap 意外 gap → UNKNOWN；pending → UNKNOWN（均 PASS）。
-- 12-14 真实切换证据：**NOT_RUN**（等切换日数据与 owner 审核）。
+- Go 单测：窗口内 reviewed_gap 缺失 → UNKNOWN；reviewed_no_gap 意外 gap → UNKNOWN；pending → UNKNOWN；
+  已审核 2026-12-14 通过且门禁可计算（均 PASS；pending 用注入副本测试）。
+- 12-14 真实切换证据：**已复核并更新**（见上）。

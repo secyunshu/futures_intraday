@@ -30,4 +30,4 @@ switch_date,excess_gap,excess_pct,status,source
 2026-03-16,211.2947517348,0.866051,reviewed_gap,roll_dates_rth.csv (reviewed)
 2026-06-12,309.3723644578,1.050251,reviewed_gap,roll_dates_rth.csv (reviewed)
 2026-09-14,283.2402186381,0.963845,reviewed_gap,roll_dates_rth.csv (reviewed)
-2026-12-14,,,pending,CME roll date; gap must be reviewed after the switch
+2026-12-14,283.0050462869,1.075359,reviewed_gap,manual review 2026-12-14: main switch 2612->2703; App contract+QQQ evidence (audit/RTH method)

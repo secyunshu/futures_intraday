@@ -41,8 +41,11 @@ def main() -> None:
     assert oracle.state_for(without_day, cal, gaps, d)["state"] == ok["state"]
     # duplicate inputs are not representable in an indexed Series by contract;
     # Go covers conflicting duplicates (fails closed) and identical duplicates.
-    # unreviewed switch -> UNKNOWN
+    # reviewed 2026-12-14 switch must now be valid
     r = oracle.state_for(base, cal, gaps, pd.Timestamp("2026-12-14"))
+    assert r["state"] in ("UP", "DOWN"), r
+    # an unregistered future switch -> UNKNOWN (2027Q1 has no reviewed record)
+    r = oracle.state_for(base, cal, gaps, pd.Timestamp("2027-04-15"))
     assert r["state"] == "UNKNOWN" and "switch" in r["reason"], r
     print("F01 abnormal cases: PASS (normal/missing-latest/missing-middle/invalid-price/unreviewed-switch)")
 
