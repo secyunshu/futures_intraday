@@ -2,18 +2,21 @@
 
 MNQ（微型纳斯达克100）15 分钟趋势跟踪的**数据 / 回测 / 模拟盘**一体化项目。
 
-**MNQ v1.2（当前标准 / PAPER）** = v1.1 多头规则 + **日线 SMA200 趋势闸门**：MNQ 前一日收盘在 200 日简单均线上方，才允许按 v1.1 开多；否则空仓（已有持仓仍按原结构止损、隔夜持有、次日 09:30 出场）。15 分钟 ORB60 与结构突破信号、每天至多 1 笔、只做多、结构止损、次日 09:30 退出、≤3.5× 名义杠杆 / ≤50% 初始保证金+佣金预算，全部沿用 v1.1。研究状态为 `WEAK_EVIDENCE / PAPER_ONLY`；这是默认运行与展示方案，仅用于模拟盘/纸面。
-统一门禁口径复算（2026-12-12）：**+842.2%、最大回撤 −22.1%、Sharpe 1.77（600 笔）**；旧日线口径的 +948.5%/−17.3%/1.84 保留为历史报告。
+**MNQ v1.3（当前标准 / PAPER）** = v1.2（v1.1 多头 + 日线 SMA200 趋势闸门）+ **ORB HALF_FAIL**：ORB 入场后同一交易日，连续两根相邻完整 15 分钟 RTH bar 收盘严格低于冻结的区间下沿 L 时，下一根 bar 开盘减 `floor(原手数/2)`；只减一次、1 手不减，余仓保留原结构止损、隔夜持有和下一 NYSE 交易日 09:30 出场；B 不变、止损优先。研究状态仍为 `WEAK_EVIDENCE / PAPER_ONLY`；这是默认运行与展示方案，仅用于模拟盘/纸面。
+R8 统一门禁口径复算（2026-12-14，2020-04-27–2026-12-10）：**B0 +842.2% / 最大回撤 −22.1% / Sharpe 1.77**；**HALF_FAIL（当前 v1.3 默认）+833.2% / −16.5% / 1.97**。旧日线口径的 +948.5%/−17.3%/1.84 保留为历史报告。
 
-**底层规则（v1.1）**：15 分钟 ORB60 与结构突破信号，每天至多开一次多仓；结构止损，未触发止损时于下一 NYSE 交易日美东 09:30 退出；按最高 3.5× 名义杠杆及 50% 初始保证金和佣金预算动态定仓，无固定手数上限。v1.1 是 v1.2 的规则内核，证据状态不变。
+**底层规则（v1.1）**：15 分钟 ORB60 与结构突破信号，每天至多开一次多仓；结构止损，未触发止损时于下一 NYSE 交易日美东 09:30 退出；按最高 3.5× 名义杠杆及 50% 初始保证金和佣金预算动态定仓，无固定手数上限。v1.1 是 v1.3 的规则内核，证据状态不变。
 
 > 2026-12-12 起：隔夜漂移监控已移除（回测无效）；Go 模拟盘 `--trend-gate` 默认开启，DOWN 时常驻空仓、不退出。
+> 2026-12-17 起：`--half-fail` 默认开启（v1.3）；所有者决定将 R8 HALF_FAIL 直接升级为默认，跳过前瞻观察；证据仍为 `WEAK_EVIDENCE / PAPER_ONLY`，无独立 OOS。
 
 | 想做什么 | 入口 |
 |---|---|
-| 读策略和风控 | [规则说明书](docs/trend_lab/RULES_COMBO.md) |
-| 当前 PAPER 标准 v1.2（趋势闸门） | [趋势闸门规格](docs/trend_lab/RULES_TREND_GATE.md) |
-| 看 2020–2026 对 QQQ 回测 | [逐年结果与压力测试](research/v11_replay/RESULTS.md) |
+| 读当前标准（v1.3） | [v1.3 规则说明书](docs/trend_lab/RULES_V1_3.md) |
+| 底层 v1.1 规则 | [RULES_COMBO.md](docs/trend_lab/RULES_COMBO.md) |
+| v1.2 历史规格（SMA200 闸门） | [RULES_TREND_GATE.md](docs/trend_lab/RULES_TREND_GATE.md) |
+| HALF_FAIL 的 R8 证据与升级记录 | [R8 REPORT](research/mnq_r8_20261214/REPORT.md) / [ADOPTION](research/mnq_r8_20261214/ADOPTION.md) |
+| 看 2020–2026 对 QQQ 回测（v1.1 历史） | [逐年结果与压力测试](research/v11_replay/RESULTS.md) |
 | 在自己电脑复算 | [复现指南](research/v11_replay/README.md) |
 | 查看模拟程序 | [Go 模拟盘与验收](mnq-v11/README.md) |
 
@@ -42,7 +45,7 @@ python data/futu_app.py test        # 冒烟测试
 ```
 data/       行情抓取脚本与 CSV（口径见 data/DATA.md）
 research/   Python 研究脚本 + Backtrader 回测（研究引擎在 research/trend_lab/）
-docs/       研究文档（现行规则 RULES_COMBO.md；playbook.md 为已归档的 v3.1）
+docs/       研究文档（当前规则 RULES_V1_3.md；v1.2/v1.1 历史规则保留；playbook.md 为已归档的 v3.1）
 mnq-v11/    Go 模拟盘程序（当前标准实现）+ 设计/复核/风控文档
 ```
 
@@ -59,11 +62,12 @@ go build -trimpath -o bin/mnq-v11 .
 go test -race ./...
 ./bin/mnq-v11 status --dir runtime                   # 状态 + §9 指标
 ./bin/mnq-v11 run --paper --dir runtime \
-    --contract US.MNQ2612 --entry-until 2026-12-10 \
-    --roll-to US.MNQ2703 --roll-on 2026-12-14
+    --contract US.MNQ2703 --entry-until 2027-03-11 \
+    --roll-to US.MNQ2706 --roll-on 2027-03-15 \
+    --half-fail=true
 ```
 
-动态版的前向观察从有效启动开始计时，观察指标与判定见 [FORWARD_PROTOCOL.md](mnq-v11/FORWARD_PROTOCOL.md)。
+v1.1 的历史前向观察协议见 [FORWARD_PROTOCOL.md](mnq-v11/FORWARD_PROTOCOL.md)；v1.3 由所有者直接升级、未启动前瞻观察，见 [ADOPTION.md](research/mnq_r8_20261214/ADOPTION.md)。
 
 状态与监控输出（均不入库，在 `mnq-v11/runtime/`）：
 
