@@ -1,8 +1,8 @@
 package main
 
-// Daily SMA200 trend gate (v1.2 PAPER standard).
+// Daily SMA200 trend gate (inherited by v1.3 PAPER standard).
 //
-// Spec: docs/trend_lab/RULES_TREND_GATE.md.
+// Spec: docs/trend_lab/RULES_V1_3.md (inherits v1.2 gate rules).
 // For evaluation session D the gate uses only completed NYSE sessions strictly
 // before D: the last 200 canonical full sessions (16:00 ET close), each with an
 // MNQ main-contract RTH 16:00 close, roll-adjusted by the reviewed gap table.

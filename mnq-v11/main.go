@@ -29,6 +29,7 @@ type Options struct {
 	PositionID string
 	StopPrice  float64
 	TrendGate  bool
+	HalfFail   bool
 }
 
 type Event struct {
@@ -83,6 +84,7 @@ func parse() (Options, error) {
 	f.StringVar(&rollOn, "roll-on", "", "official CME roll date in New York")
 	f.BoolVar(&opts.Paper, "paper", false, "enable orders on verified US futures paper account")
 	f.BoolVar(&opts.TrendGate, "trend-gate", true, "require the MNQ daily SMA200 trend gate for new entries")
+	f.BoolVar(&opts.HalfFail, "half-fail", true, "enable v1.3 ORB failure half reduction")
 	if opts.Mode == "protection-plan" {
 		f.IntVar(&opts.Contracts, "contracts", 1, "quantity for the offline protection preview")
 		f.StringVar(&opts.PositionID, "position-id", "", "existing broker position ID for offline preview")
@@ -256,7 +258,8 @@ func setupEngine(o Options, broker *OpenD, path string, watcher *Watcher) (*Engi
 	}
 	if (s.RepairShort != 0 && (!validWireQty(float64(s.RepairShort)) || s.Position != nil)) ||
 		(s.Position != nil && (!positive(s.Position.Stop) || s.Position.Opened.IsZero() || !validWireQty(float64(quantity(s.Position.Qty))) ||
-			s.Position.ExitAt.IsZero())) ||
+			s.Position.ExitAt.IsZero() ||
+			(s.Position.HalfFailEligible && (s.Position.Rule != "ORB" || !positive(s.Position.HalfFailL))))) ||
 		(s.Pending != nil && (s.Pending.Remark == "" || s.Pending.Since.IsZero() || !validWireQty(float64(quantity(s.Pending.Qty))) ||
 			(s.Pending.Side != sideBuy && s.Pending.Side != sideSell))) {
 		return nil, errors.New("managed state contains incomplete order or protection data")
@@ -264,7 +267,7 @@ func setupEngine(o Options, broker *OpenD, path string, watcher *Watcher) (*Engi
 	if !o.Paper && (s.Pending != nil || s.Position != nil || s.RepairShort != 0) {
 		return nil, errors.New("existing paper orders or positions require --paper for management")
 	}
-	e := &Engine{Broker: broker, Store: path, State: s, Watch: watcher}
+	e := &Engine{Broker: broker, Store: path, State: s, Watch: watcher, HalfFail: o.HalfFail}
 	if o.Mode == "run" {
 		e.EntryBudget = broker.paperEntryBudget
 	}
@@ -469,7 +472,7 @@ func loop(ctx context.Context, o Options, e *Engine, a App, b *OpenD) error {
 	emit("info", "started", o.Contract, map[string]any{
 		"paper_orders": o.Paper, "entry_leverage_limit": entryLeverageLimit,
 		"entry_margin_budget": entryMarginBudget, "entry_until": o.EntryUntil,
-		"take_profit_r": o.ProfitR, "native_stop": false, "roll": o.Roll,
+		"take_profit_r": o.ProfitR, "half_fail": o.HalfFail, "native_stop": false, "roll": o.Roll,
 	})
 	runID := fmt.Sprintf("%s-%d", time.Now().In(eastern).Format("20060102T150405"), os.Getpid())
 	lastSafetyBlocked := false
@@ -669,6 +672,14 @@ func (m *Monitor) cycle(o Options, e *Engine, a App, now time.Time, gates ...*ga
 		}
 		if !tapeOK {
 			return "position_monitored_polling", e.State.Position.Reason == "", nil
+		}
+		if half, err := m.reduceOnOrbFailure(a, e, now); err != nil {
+			return "half_fail_blocked", false, err
+		} else if half {
+			if e.State.Pending != nil {
+				return "half_fail_submitted", false, nil
+			}
+			return "half_fail_done", false, nil
 		}
 		return "position_monitored", e.State.Position.Reason == "", nil
 	}

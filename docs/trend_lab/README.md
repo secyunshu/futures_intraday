@@ -8,14 +8,16 @@
 | 顺序 | 文件 | 内容 |
 |---|---|---|
 | 1 | [REPORT.md](REPORT.md) | **主报告**：数据/方法、12 家族广度、事件研究、出场与成本、最终规则、SPY 对比、稳健性、结论 |
-| 2 | **[RULES_COMBO.md](RULES_COMBO.md)** | **当前组合规则 v1.1（ORB60 + 情况 B，含隔夜持有）**：定义、优先级、止损、仓位、结果、淘汰标准 |
-| 2b | [SELF_REVIEW_RULES_COMBO.md](SELF_REVIEW_RULES_COMBO.md) | 对组合规则的自我 review：已通过项、P0/P1 问题、放行条件 |
-| 2c | [PLAN_SITUATION_B.md](PLAN_SITUATION_B.md) | 情况 B 的 A–F 消融研究计划（对齐 GPT 第二段回答） |
-| 2d | **[P0_REVIEW.md](P0_REVIEW.md)** | 四项 P0 的补完结果与 review |
-| 2e | **[OOS_2019_REVIEW.md](OOS_2019_REVIEW.md)** | **真样本外 2019–2020 检验：失败 → 规则已归档（FALSIFIED_OOS）** |
-| 2f | [SESSION_24H_REVIEW.md](SESSION_24H_REVIEW.md) | 全天/夜盘变体诊断：夜盘开新仓全亏；只有"RTH 入场+隔夜持有"有增量但 OOS 弱 |
-| 2g | [WEEKLY_2026_REVIEW.md](WEEKLY_2026_REVIEW.md) | 2026 逐周检验（V1 隔夜版）：崩盘段小亏、4 月反弹段明显跑赢 |
-| 2h | [PRE2020_OVERNIGHT_REVIEW.md](PRE2020_OVERNIGHT_REVIEW.md) | 2020 前数据边界（仅 2019 起）与 V1 分段：2019 +0.89%、2020Q1 −1.45% |
+| 2 | **[RULES_COMBO.md](RULES_COMBO.md)** | **组合规则 v1.1（ORB60 + 情况 B，含隔夜持有）**：历史基础规则、优先级、止损、仓位、结果、淘汰标准 |
+| **2a** | **[RULES_V1_3.md](RULES_V1_3.md)** | **当前标准 v1.3（2026-12-17）**：v1.2 + ORB HALF_FAIL；默认方案、PAPER_ONLY |
+| 2b | [RULES_TREND_GATE.md](RULES_TREND_GATE.md) | v1.2 历史规格：v1.1 + 日线 SMA200 趋势闸门（已被 v1.3 取代） |
+| 2c | [SELF_REVIEW_RULES_COMBO.md](SELF_REVIEW_RULES_COMBO.md) | 对组合规则的自我 review：已通过项、P0/P1 问题、放行条件 |
+| 2d | [PLAN_SITUATION_B.md](PLAN_SITUATION_B.md) | 情况 B 的 A–F 消融研究计划（对齐 GPT 第二段回答） |
+| 2e | **[P0_REVIEW.md](P0_REVIEW.md)** | 四项 P0 的补完结果与 review |
+| 2f | **[OOS_2019_REVIEW.md](OOS_2019_REVIEW.md)** | **真样本外 2019–2020 检验：失败 → 规则已归档（FALSIFIED_OOS）** |
+| 2g | [SESSION_24H_REVIEW.md](SESSION_24H_REVIEW.md) | 全天/夜盘变体诊断：夜盘开新仓全亏；只有"RTH 入场+隔夜持有"有增量但 OOS 弱 |
+| 2h | [WEEKLY_2026_REVIEW.md](WEEKLY_2026_REVIEW.md) | 2026 逐周检验（V1 隔夜版）：崩盘段小亏、4 月反弹段明显跑赢 |
+| 2i | [PRE2020_OVERNIGHT_REVIEW.md](PRE2020_OVERNIGHT_REVIEW.md) | 2020 前数据边界（仅 2019 起）与 V1 分段：2019 +0.89%、2020Q1 −1.45% |
 | 3 | [RULES.md](RULES.md) | 旧版单策略规则（ORB60），已被 RULES_COMBO 取代，保留作对照 |
 | 3 | [DATA_AUDIT.md](DATA_AUDIT.md) | 数据审计：换月、交易日历、SPY/QQQ 基准口径 |
 | 4 | [LITERATURE.md](LITERATURE.md) | 文献综述：ORB/Donchian/PDH 的实证证据与陷阱 |

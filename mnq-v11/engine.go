@@ -65,19 +65,27 @@ type Intent struct {
 	// Ref is the quote the order was sent against; used only for slippage stats.
 	Ref       float64    `json:"ref,omitempty"`
 	EntryRisk *EntryPlan `json:"entry_risk,omitempty"`
+	// HalfFailEligible marks an ORB position entered under v1.3. HalfFailL is
+	// the frozen ORB range low used by the two-bar failure test.
+	HalfFailEligible bool    `json:"half_fail_eligible,omitempty"`
+	HalfFailL        float64 `json:"half_fail_l,omitempty"`
 }
 
 type PositionState struct {
-	Entry          float64   `json:"entry_price"`
-	Stop           float64   `json:"stop_price"`
-	Target         float64   `json:"target_price,omitempty"`
-	Opened         time.Time `json:"opened"`
-	OpenedVerified bool      `json:"opened_verified,omitempty"`
-	Observed       time.Time `json:"first_observed_at,omitempty"`
-	ExitAt         time.Time `json:"exit_at"`
-	Rule           string    `json:"rule"`
-	Reason         string    `json:"exit_reason,omitempty"`
-	Qty            int       `json:"quantity,omitempty"`
+	Entry            float64   `json:"entry_price"`
+	Stop             float64   `json:"stop_price"`
+	Target           float64   `json:"target_price,omitempty"`
+	Opened           time.Time `json:"opened"`
+	OpenedVerified   bool      `json:"opened_verified,omitempty"`
+	Observed         time.Time `json:"first_observed_at,omitempty"`
+	ExitAt           time.Time `json:"exit_at"`
+	Rule             string    `json:"rule"`
+	Reason           string    `json:"exit_reason,omitempty"`
+	Qty              int       `json:"quantity,omitempty"`
+	HalfFailEligible bool      `json:"half_fail_eligible,omitempty"`
+	HalfFailDone     bool      `json:"half_fail_done,omitempty"`
+	HalfFailL        float64   `json:"half_fail_l,omitempty"`
+	LastHalfBar      time.Time `json:"last_half_bar,omitempty"`
 }
 
 type State struct {
@@ -97,6 +105,7 @@ type Engine struct {
 	State       State
 	Emit        func(string, any)
 	EntryQty    int
+	HalfFail    bool
 	EntryBudget func(float64) (EntryBudget, error)
 	EntryQuote  func() (Tick, error)
 	// Quote is the latest tick price, recorded for slippage monitoring only.
@@ -314,10 +323,14 @@ func (e *Engine) reconcile(now time.Time, fresh bool) (BrokerSnapshot, error) {
 			next.Position = entryPosition(*p, int(o.FillQty), o.FillPrice, firstFillTime(*p, o, now), now, next.Position)
 		}
 	} else {
-		if next.Position == nil || requested != quantity(next.Position.Qty) {
+		if next.Position == nil {
 			return snap, errors.New("terminal sell disagrees with the managed position quantity")
 		}
-		remaining := requested - int(o.FillQty)
+		current := quantity(next.Position.Qty)
+		if requested > current || (requested < current && p.Rule != "half_fail") {
+			return snap, errors.New("terminal sell disagrees with the managed position quantity")
+		}
+		remaining := current - int(o.FillQty)
 		if snap.Position.Qty < 0 && -snap.Position.Qty <= o.FillQty {
 			// Only a reconciled, strategy-owned exit can authorize short repair.
 			next.Position = nil
@@ -363,7 +376,8 @@ func firstFillTime(p Intent, o BrokerOrder, now time.Time) time.Time {
 }
 
 func entryPosition(p Intent, qty int, fill float64, firstFill, observed time.Time, prior *PositionState) *PositionState {
-	pos := &PositionState{Entry: fill, Stop: p.Stop, Opened: p.Since, Observed: observed, ExitAt: p.ExitAt, Rule: p.Rule, Qty: qty}
+	pos := &PositionState{Entry: fill, Stop: p.Stop, Opened: p.Since, Observed: observed, ExitAt: p.ExitAt, Rule: p.Rule, Qty: qty,
+		HalfFailEligible: p.HalfFailEligible, HalfFailL: p.HalfFailL}
 	if positive(fill) {
 		pos.Stop = min(p.Stop, fill-2*tickSize)
 		if p.ProfitR > 0 {
@@ -377,6 +391,12 @@ func entryPosition(p Intent, qty int, fill float64, firstFill, observed time.Tim
 			pos.Observed = prior.Observed
 		}
 		pos.Reason = prior.Reason
+		if prior.HalfFailDone {
+			pos.HalfFailDone = true
+		}
+		if !prior.LastHalfBar.IsZero() {
+			pos.LastHalfBar = prior.LastHalfBar
+		}
 	}
 	if !pos.OpenedVerified && !firstFill.IsZero() {
 		pos.Opened, pos.OpenedVerified = firstFill, true
@@ -456,6 +476,10 @@ func (e *Engine) enterBefore(rule string, stop, profitR float64, now, deadline t
 		return fmt.Errorf("%w: no valid entry quantity", errEntryRisk)
 	}
 	intent := Intent{Side: sideBuy, Rule: rule, Stop: stop, ProfitR: profitR, ExitAt: exitAt, Since: now, Qty: lot, Ref: ref, EntryRisk: risk}
+	if e.HalfFail && rule == "ORB" && positive(stop) {
+		intent.HalfFailEligible = true
+		intent.HalfFailL = stop
+	}
 	next := e.State
 	next.LastDay = dayKey(now)
 	return e.submit(next, intent, deadline)
@@ -497,6 +521,50 @@ func (e *Engine) Exit(reason string, now time.Time, smoke bool) error {
 	next := e.State
 	next.ExitRetry = now.Add(6 * time.Second)
 	return e.submit(next, Intent{Side: sideSell, Rule: next.Position.Reason, Since: now, Qty: qty, Ref: e.Quote}, time.Time{})
+}
+
+// ReduceHalf submits the v1.3 HALF_FAIL partial exit: only ORB positions that
+// were opened under v1.3, only once, and never at or below the original stop.
+// The remaining position keeps its original stop and next-session exit.
+func (e *Engine) ReduceHalf(now time.Time) error {
+	if !e.HalfFail || e.State.Pending != nil || e.State.Position == nil {
+		return errors.New("half-fail reduction blocked by option, pending order or no position")
+	}
+	p := e.State.Position
+	if p.Rule != "ORB" || !p.HalfFailEligible || p.HalfFailDone || p.Reason != "" ||
+		!positive(p.HalfFailL) {
+		return errors.New("half-fail reduction is not available for this position")
+	}
+	// The research rule gives the original stop priority over the reduction:
+	// a next-bar open at or through the stop is a full stop, never a half exit.
+	if !positive(e.Quote) || e.Quote <= p.Stop {
+		return errors.New("half-fail reduction blocked by stop priority")
+	}
+	qty := quantity(p.Qty)
+	if qty < 2 {
+		next := e.State
+		pos := *next.Position
+		pos.HalfFailDone = true
+		next.Position = &pos
+		return e.commit(next)
+	}
+	snap, err := e.reconcile(now, true)
+	if err != nil {
+		return err
+	}
+	half := qty / 2
+	if snap := e.State.Position; snap == nil || snap.HalfFailDone ||
+		snap.Qty != qty {
+		return errors.New("half-fail reduction state changed during reconciliation")
+	}
+	if snap.Position.Qty != float64(qty) || snap.Position.Sellable < float64(half) {
+		return fmt.Errorf("cannot reduce half: broker reports qty=%g sellable=%g", snap.Position.Qty, snap.Position.Sellable)
+	}
+	next := e.State
+	pos := *next.Position
+	pos.HalfFailDone = true
+	next.Position = &pos
+	return e.submit(next, Intent{Side: sideSell, Rule: "half_fail", Since: now, Qty: half, Ref: e.Quote}, time.Time{})
 }
 
 func (e *Engine) submit(next State, i Intent, deadline time.Time) error {

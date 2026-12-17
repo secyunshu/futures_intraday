@@ -1,6 +1,6 @@
-# MNQ ORB60＋情况 B v1.1 模拟盘
+# MNQ ORB60＋情况 B 模拟盘（当前标准 v1.3）
 
-Go CLI 通过富途牛牛 App 读取实际月合约报价和 15 分钟线，通过 OpenD 执行美期期货模拟订单。`run` 按 [策略标准](../docs/trend_lab/RULES_COMBO.md#6-标准入场风控) 动态定仓。CLI 输出 JSON，启动制品及验收状态见 [动态定仓验收](DYNAMIC_ENTRY_REVIEW.md)。
+Go CLI 通过富途牛牛 App 读取实际月合约报价和 15 分钟线，通过 OpenD 执行美期期货模拟订单。`run` 按 [v1.3 策略标准](../docs/trend_lab/RULES_V1_3.md) 动态定仓，完整 v1.1 基础规则见 [RULES_COMBO.md](../docs/trend_lab/RULES_COMBO.md)。CLI 输出 JSON，启动制品及验收状态见 [动态定仓验收](DYNAMIC_ENTRY_REVIEW.md)。
 
 ## 查看与运行
 
@@ -41,10 +41,11 @@ Go 运行无第三方模块。sessions.csv 嵌入 2025 年第四季度至 2027 �
 
 [LaunchAgent 模板](deploy/local.trades.mnq-v11-paper.plist) 使用动态入场，保留原合约与换月日期。迁移时将 `__MNQ_V11_DIR__` 替换为程序目录的绝对路径，启用前先核对合约日期、券商仓位及本地状态。
 
-## 趋势闸门（v1.2 默认方案，2026-12-11 实现）
+## 默认标准（v1.3，2026-12-17 生效：v1.2 + HALF_FAIL）
 
-- **默认方案**：v1.2 = v1.1 多头 + d200 趋势闸门；`run --paper` 默认开启闸门，DOWN 时常驻空仓不退出（2026-12-12 起移除隔夜漂移监控）。
+- **默认方案**：v1.3 = v1.2（v1.1 多头 + d200 趋势闸门）+ **ORB HALF_FAIL**；`run --paper` 默认同时开启 `--trend-gate=true` 与 `--half-fail=true`。DOWN 时常驻空仓不退出（2026-12-12 起移除隔夜漂移监控）。
 - 默认开启：`run --paper` 会先算 MNQ 主连日线 SMA200（换月复权，PIT），**向下则不开新仓**，已有持仓的止损/次日 09:30 出场不变。可用 `--trend-gate=false` 显式关闭（仅用于对照/回滚）。
+- HALF_FAIL：仅 ORB 仓位；同一入场日连续两根相邻完整 RTH 15 分钟 bar 收盘严格低于冻结的 ORB 区间下沿 `L - 1e-6` 时，下一根 bar 开盘减 `floor(原手数/2)`，只减一次、1 手不减；余仓保留原止损和次日 09:30 出场；B 不变；止损优先。`--half-fail=false` 可回退到旧 v1.2 对照（不是当前标准）。
 - 附加文件：`runtime/trend_gate.json`（每日闸门状态）；`health.json.trend_gate` 包含 `up/close/sma200/bars/as_of/error`。
 - `doctor` 会同时检查闸门可计算性（日线拉取 + SMA200 + 状态）；不可计算时按 DOWN 处理且预检失败。
-- 规格与预登记：`docs/trend_lab/RULES_TREND_GATE.md`、`research/trend_direction_20261211/FORWARD_PROTOCOL.md`。
+- 规格：[docs/trend_lab/RULES_V1_3.md](../docs/trend_lab/RULES_V1_3.md)。v1.2 历史规格与预登记：`docs/trend_lab/RULES_TREND_GATE.md`、`research/trend_direction_20261211/FORWARD_PROTOCOL.md`。

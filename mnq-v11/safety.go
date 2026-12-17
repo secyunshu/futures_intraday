@@ -11,8 +11,8 @@ import (
 )
 
 const (
-	strategyID      = "mnq-v1.2"
-	softwareVersion = "mnq-v1.2-paper"
+	strategyID      = "mnq-v1.3"
+	softwareVersion = "mnq-v1.3-paper"
 	pendingWarnAge  = 60 * time.Second
 )
 

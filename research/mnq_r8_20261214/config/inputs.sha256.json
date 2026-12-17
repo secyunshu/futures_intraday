@@ -1,0 +1,127 @@
+{
+  "mnq_ext": {
+    "path": ".research_cache/mnq_mirror_short_20261211/inputs/mnq_ext.csv",
+    "sha256": "5ef34e0e06964f04c3a7c4ec16b19fc864179874b371ffd7ad3db678e50e8a68",
+    "bytes": 15518672
+  },
+  "nq_2019": {
+    "path": "futures_intraday/data/nq_15m_2019_2020.csv",
+    "sha256": "59ec19e36f1b3d440ce86d36dfa03c1dfbc101c0191a376efa7298876a6e5992",
+    "bytes": 1754015
+  },
+  "sessions_full": {
+    "path": "futures_intraday/mnq-v11/sessions_full.csv",
+    "sha256": "2ed8495f7f866b63fd9866d039d50bd8865435318d2895c7b9e7cfd3dba7dc8c",
+    "bytes": 42126
+  },
+  "roll_gaps": {
+    "path": "futures_intraday/mnq-v11/roll_gaps.csv",
+    "sha256": "47a9a0d2a04fef6b8c0050023ab218867de8a1eacbb0ae25db08d7cc3117ed2b",
+    "bytes": 604
+  },
+  "roll_schedule": {
+    "path": "futures_intraday/mnq-v11/roll_schedule.csv",
+    "sha256": "0f4f0d9a2561baee64bf35abdb0949d9b7027ae1dcdf7fe6402e97b18ef1b349",
+    "bytes": 2846
+  },
+  "roll_dates_rth": {
+    "path": "futures_intraday/research/trend_lab/results/audit/out/roll_dates_rth.csv",
+    "sha256": "b72c46be6a4c96249fb5b375bac175f440fbc0df713ff35ddfe8c4f3d86a4067",
+    "bytes": 1848
+  },
+  "trading_day_flags": {
+    "path": "futures_intraday/research/trend_lab/results/audit/out/trading_day_flags.csv",
+    "sha256": "80a91ab3ba4aeb37442271c3633d3a197f6d228c2d75b9433164d6f2939ff767",
+    "bytes": 61514
+  },
+  "roll_dates": {
+    "path": "futures_intraday/research/trend_lab/results/audit/out/roll_dates.csv",
+    "sha256": "bb5b4b962c694ec17be3b94498028d8c87731a5a4c4afcf66dcdd989ffffed85",
+    "bytes": 1312
+  },
+  "MGC_app": {
+    "path": ".research_cache/futures_multimarket_orb_20261207/MGC_app.json.gz",
+    "sha256": "44f82dde3dba3b8d82ef313bdfbba801903866b8eed2b898ea3f3f3308b9f206",
+    "bytes": 5390427
+  },
+  "MCL_app": {
+    "path": ".research_cache/futures_multimarket_orb_20261207/MCL_app.json.gz",
+    "sha256": "69bd0f9c9e0cfdf3ebcef0223f34e8f8932d3de33a6adccd93d4d9e209ff6e5b",
+    "bytes": 3726772
+  },
+  "M6E_app": {
+    "path": ".research_cache/futures_multimarket_orb_20261207/M6E_app.json.gz",
+    "sha256": "6bd0ae1212ea0d5e1fc9bc6b651a6b2dfc9654af3797985182610a8f8666bd40",
+    "bytes": 3594284
+  },
+  "MES_15m": {
+    "path": "futures_intraday/data/MES_15m.csv",
+    "sha256": "0976f20bce40dd8cff3c3d47ef481868c8ad298378a591f08858132bba99b894",
+    "bytes": 8915175
+  },
+  "baseline_daily": {
+    "path": "futures_intraday/research/live_readiness_20261212/baseline_daily.csv",
+    "sha256": "3ad8f7f3610025ffba183186835156c914243557fbdd3497b45168d0ffb99529",
+    "bytes": 46825
+  },
+  "baseline_trades": {
+    "path": "futures_intraday/research/live_readiness_20261212/baseline_trades.csv",
+    "sha256": "bf5011235db0a36059ee9e2398ca018bd9d1eced8c759454fd37afe6b577e84c",
+    "bytes": 87250
+  },
+  "L_manifest": {
+    "path": "futures_intraday/research/live_readiness_20261212/manifest.json",
+    "sha256": "607271362d5f19b077ff70ac4947f25a59b22691d6df617c4e57bb24942c49e9",
+    "bytes": 977
+  },
+  "L_summary": {
+    "path": "futures_intraday/research/live_readiness_20261212/summary.csv",
+    "sha256": "d0472e2dd8525bdc46ead0f21e6e050186ecbb8591bdcc46c5fb8025c5affbff",
+    "bytes": 1802
+  },
+  "run_v12_unified": {
+    "path": "futures_intraday/research/live_readiness_20261212/run_v12_unified.py",
+    "sha256": "20595b8c1635ba0fabdba588c773acab34b5268a6cf4e783a53ded65692ed981",
+    "bytes": 8866
+  },
+  "gate_oracle": {
+    "path": "futures_intraday/research/live_readiness_20261212/gate_oracle.py",
+    "sha256": "200a1c388c55546a1a8a983e54589dc40f742ee49cace65c358faed8d9b06502",
+    "bytes": 6682
+  },
+  "v11_engine": {
+    "path": "futures_intraday/research/v11_replay/engine.py",
+    "sha256": "4a91c2d8fcbefab2abe5e1ec585a25d98f0adc99a96c681b8a456850abb49594",
+    "bytes": 13702
+  },
+  "mirror_study": {
+    "path": "futures_intraday/research/mirror_short_20261211/study.py",
+    "sha256": "c1d90d007019c7efba5cf39fb9dc8300ad4298198870859ca158b2cd763d9ae3",
+    "bytes": 26484
+  },
+  "run_direction": {
+    "path": "futures_intraday/research/trend_direction_20261211/run_direction.py",
+    "sha256": "3ff42cf496514c3aff0d29e3406fe9f2b2c2de97223d959f3b8b4484ad256b46",
+    "bytes": 15338
+  },
+  "prepare_trend_data": {
+    "path": "futures_intraday/research/trend_direction_20261211/prepare_trend_data.py",
+    "sha256": "b53281f4fe803abed7cbc48c7b0f0d407d99dc80985870f41275daecfcecc07c",
+    "bytes": 9187
+  },
+  "H_inputs": {
+    "path": ".research_cache/futures_multimarket_orb_20261207/inputs.py",
+    "sha256": "ba6b132fc336fee73f8c9f7fcd99e5db149ae54519cf0e3cd29feeda2a61ed87",
+    "bytes": 4510
+  },
+  "H_portfolio": {
+    "path": ".research_cache/futures_multimarket_orb_20261207/portfolio.py",
+    "sha256": "c4943865273c5b9dff6dd327d03e85e7a839a3c329018cf4733aa3b27ac359d1",
+    "bytes": 6323
+  },
+  "H_blocked_mnq": {
+    "path": ".research_cache/futures_multimarket_orb_20261207/blocked_mnq.csv",
+    "sha256": "d6760d10932d8d3678fe6e57e6007a1c53787006e7633f27d1f29d9a454fa8d6",
+    "bytes": 5530
+  }
+}

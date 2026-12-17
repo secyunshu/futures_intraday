@@ -1,0 +1,272 @@
+{
+  "protocol_version": "1.0",
+  "frozen_at_local": "2026-12-12T20:00:00+08:00",
+  "source_head_before_run": "2a8e0585a237b2b6aef16506adb7ac8b8e1923b4",
+  "reference_baseline_commit": "2358d3928ae5ebeba42c08db8e9dee8723065383",
+  "cash": 50000.0,
+  "window": {
+    "full_start": "2020-04-27",
+    "full_end": "2026-12-10T16:00:00",
+    "external_start": "2020-04-27",
+    "external_end": "2025-12-31T16:00:00",
+    "equity_anchor": "2020-04-24"
+  },
+  "instruments": {
+    "MNQ": {
+      "tick": 0.25,
+      "point_value": 2.0,
+      "margin": 5540,
+      "commission": 1.25,
+      "listing": "2019-01-01",
+      "source": "L_mnq_ext"
+    },
+    "MGC": {
+      "tick": 0.1,
+      "point_value": 10.0,
+      "margin": 2500,
+      "commission": 1.25,
+      "listing": "2020-04-27",
+      "source": "H_MGC_app_json_gz"
+    },
+    "MCL": {
+      "tick": 0.01,
+      "point_value": 100.0,
+      "margin": 1100,
+      "commission": 1.25,
+      "listing": "2021-07-12",
+      "source": "H_MCL_app_json_gz"
+    },
+    "M6E": {
+      "tick": 0.0001,
+      "point_value": 12500.0,
+      "margin": 1000,
+      "commission": 1.25,
+      "listing": "2020-10-28",
+      "source": "H_M6E_app_json_gz"
+    },
+    "MES": {
+      "tick": 0.25,
+      "point_value": 5.0,
+      "margin": 2500,
+      "commission": 1.25,
+      "listing": "2020-04-27",
+      "source": "R_data_MES_15m_csv"
+    }
+  },
+  "slippage": {
+    "mode": "tick_quote_1tick",
+    "ticks_per_side": 1.0,
+    "global_fixed": 1.0
+  },
+  "leverage_cap": 3.5,
+  "margin_budget": 0.5,
+  "new_leg_risk_budget": 0.005,
+  "arms": {
+    "A1": {
+      "instrument": "MGC",
+      "group": "A",
+      "role": "PRIMARY",
+      "gate": "DOWN",
+      "window": "external"
+    },
+    "A2": {
+      "instrument": "MCL",
+      "group": "A",
+      "role": "EXPLORATORY",
+      "gate": "DOWN",
+      "window": "external"
+    },
+    "A3": {
+      "instrument": "M6E",
+      "group": "A",
+      "role": "EXPLORATORY",
+      "gate": "DOWN",
+      "window": "external"
+    },
+    "A4": {
+      "instrument": "MES",
+      "group": "A",
+      "role": "EXPLORATORY",
+      "gate": "DOWN",
+      "window": "external"
+    },
+    "B1": {
+      "instrument": "MGC",
+      "group": "B",
+      "role": "EXPLORATORY",
+      "gate": "NONE",
+      "window": "external"
+    },
+    "C1": {
+      "instrument": "MNQ",
+      "group": "C",
+      "role": "EXPLORATORY",
+      "gate": "UP",
+      "window": "full"
+    }
+  },
+  "a_group": {
+    "orb_open_times": [
+      "09:30",
+      "09:45",
+      "10:00",
+      "10:15"
+    ],
+    "orb_labels": [
+      "09:45",
+      "10:00",
+      "10:15",
+      "10:30"
+    ],
+    "observe_labels": [
+      "10:45",
+      "11:00",
+      "11:15",
+      "11:30",
+      "11:45",
+      "12:00",
+      "12:15",
+      "12:30",
+      "12:45",
+      "13:00",
+      "13:15",
+      "13:30",
+      "13:45",
+      "14:00",
+      "14:15",
+      "14:30",
+      "14:45",
+      "15:00",
+      "15:15"
+    ],
+    "observe_first_label": "10:45",
+    "observe_last_label": "15:15",
+    "exit_open_time": "15:45",
+    "exit_label": "16:00"
+  },
+  "b1": {
+    "orb_labels": [
+      "07:15",
+      "07:30",
+      "07:45",
+      "08:00"
+    ],
+    "observe_labels": [
+      "08:15",
+      "08:30",
+      "08:45",
+      "09:00"
+    ],
+    "exit_open_time": "09:15",
+    "exit_label": "09:30",
+    "mnq_flat_check_time": "07:00"
+  },
+  "c1": {
+    "orb_labels": [
+      "09:45",
+      "10:00",
+      "10:15",
+      "10:30"
+    ],
+    "observe_first_label": "10:45",
+    "observe_last_label": "15:15",
+    "wait_full_bars_after_stop": 1,
+    "exit_open_time": "15:45",
+    "exit_label": "16:00",
+    "observe_labels": [
+      "10:45",
+      "11:00",
+      "11:15",
+      "11:30",
+      "11:45",
+      "12:00",
+      "12:15",
+      "12:30",
+      "12:45",
+      "13:00",
+      "13:15",
+      "13:30",
+      "13:45",
+      "14:00",
+      "14:15",
+      "14:30",
+      "14:45",
+      "15:00",
+      "15:15"
+    ]
+  },
+  "roll_gate": {
+    "source": "H/inputs.py:67-77 verbatim",
+    "MGC": "(month%2==1 and days_in_month-day<10) or (month%2==0 and day<=3)",
+    "MCL": "13<=day<=24",
+    "M6E": "month%3==0 and 8<=day<=20",
+    "MES": "month%3==0 and 8<=day<=20",
+    "sensitivity_pad_sessions": 2
+  },
+  "bootstrap": {
+    "block_days": 20,
+    "draws": 10000,
+    "seed": 20261212,
+    "ci": 0.95
+  },
+  "missed_signal": {
+    "fraction": 0.1,
+    "seeds": [
+      1,
+      2,
+      3
+    ]
+  },
+  "stress_scenarios": [
+    "base",
+    "comm2",
+    "slip2",
+    "comm2_slip2",
+    "margin1.5",
+    "margin2",
+    "rollpad2",
+    "miss10_s1",
+    "miss10_s2",
+    "miss10_s3"
+  ],
+  "review_candidate_thresholds": {
+    "min_new_closed": 100,
+    "min_years_with_10": 3,
+    "cagr_gain_pp": 2.0,
+    "sharpe_gain": 0.1,
+    "max_dd_abs_increase_pp": 0.0,
+    "worst5pct_not_lower": true,
+    "cost_stress_positive": [
+      "comm2_slip2",
+      "margin1.5"
+    ]
+  },
+  "vision_targets": {
+    "trades_per_year": [
+      150,
+      250
+    ],
+    "cagr_pp": 45.0,
+    "daily_dd_abs_pp": 22.0,
+    "sharpe": 1.9
+  },
+  "verdict_states": [
+    "VERIFIED",
+    "DATA_BLOCKED",
+    "ENGINE_BLOCKED",
+    "RECON_FAILED",
+    "NOT_RUN",
+    "NO_TRADES",
+    "REJECT",
+    "REVIEW_CANDIDATE",
+    "INCONCLUSIVE"
+  ],
+  "python": {
+    "interpreter": "/Users/yunshu/project/venv/bin/python",
+    "version": "3.14.3",
+    "backtrader": "1.9.78.123",
+    "pandas": "3.1.0",
+    "numpy": "2.5.4",
+    "exchange_calendars": "4.13.2"
+  }
+}

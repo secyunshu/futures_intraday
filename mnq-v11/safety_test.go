@@ -57,7 +57,7 @@ func TestSafetyInterlockPendingAndPosition(t *testing.T) {
 }
 
 func TestStrategyIdentity(t *testing.T) {
-	if strategyID != "mnq-v1.2" || softwareVersion == "" || gitRevision() == "" {
+	if strategyID != "mnq-v1.3" || softwareVersion == "" || gitRevision() == "" {
 		t.Fatalf("strategy identity not set: %q %q %q", strategyID, softwareVersion, gitRevision())
 	}
 }
